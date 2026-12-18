@@ -60,16 +60,28 @@ export const resolverHandler = makeResolver({
   generateLaunchAssets: async ({ payload }) => {
     const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
     return generateLaunchAssets({
-      ...(payload ?? {}),
       launchId,
+      issueDetails: payload?.issueDetails,
+      force: payload?.force,
     });
   },
   listLaunchAssets: async ({ payload }) => {
     const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
     return listAssets(launchId);
   },
-  updateAsset: async ({ payload }) => updateAssetContent(payload ?? {}),
-  approveAsset: async ({ payload }) => approveAsset(payload ?? {}),
+  updateAsset: async ({ payload }) =>
+    updateAssetContent({
+      launchId: payload?.launchId,
+      type: payload?.type,
+      content: payload?.content,
+      status: payload?.status,
+    }),
+  approveAsset: async ({ payload }) =>
+    approveAsset({
+      launchId: payload?.launchId,
+      type: payload?.type,
+      approved: payload?.approved,
+    }),
   exportLaunchAssets: async ({ payload }) => {
     const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
     return exportLaunchAssetsMarkdown(launchId);

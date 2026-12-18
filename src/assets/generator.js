@@ -1,3 +1,4 @@
+import { asApp, route } from '@forge/api';
 import {
   ASSET_TYPES,
   getLaunch,
@@ -27,14 +28,45 @@ function getIssueLabels(issueKey, issueDetails) {
     .filter(Boolean);
 }
 
-function requiresLegalNote(impactItems, issueDetails) {
-  return impactItems.some((item) => {
-    const hasLegalDept =
-      Array.isArray(item.departments) && item.departments.includes('legal');
-    const labels = getIssueLabels(item.issueKey, issueDetails);
-    const hasLegalLabel = labels.some((label) => LEGAL_LABELS.has(label));
-    return hasLegalDept || hasLegalLabel;
-  });
+function isLegalImpactItem(item, issueDetails) {
+  const hasLegalDept =
+    Array.isArray(item.departments) && item.departments.includes('legal');
+  const labels = getIssueLabels(item.issueKey, issueDetails);
+  const hasLegalLabel = labels.some((label) => LEGAL_LABELS.has(label));
+  return hasLegalDept || hasLegalLabel;
+}
+
+async function fetchIssueDetailsFromJira(issueKeys, requestJira) {
+  if (!Array.isArray(issueKeys) || issueKeys.length === 0) {
+    return {};
+  }
+  try {
+    const client = requestJira ?? ((path, init) => asApp().requestJira(path, init));
+    const quoted = issueKeys
+      .map((k) => `"${String(k).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`)
+      .join(', ');
+    const jql = `issueKey in (${quoted})`;
+    const res = await client(
+      route`/rest/api/3/search/jql?jql=${jql}&fields=summary,labels`,
+      { headers: { Accept: 'application/json' } }
+    );
+    if (!res?.ok) {
+      return {};
+    }
+    const data = await res.json();
+    const details = {};
+    for (const issue of Array.isArray(data?.issues) ? data.issues : []) {
+      if (issue?.key) {
+        details[issue.key] = {
+          summary: issue.fields?.summary ?? '',
+          labels: Array.isArray(issue.fields?.labels) ? issue.fields.labels : [],
+        };
+      }
+    }
+    return details;
+  } catch {
+    return {};
+  }
 }
 
 function formatIssueBullets(issueKeys, issueDetails) {
@@ -173,7 +205,8 @@ function renderAssetTemplate(type, { launch, issueKeys, issueDetails }) {
  */
 export async function generateLaunchAssets({
   launchId,
-  issueDetails = {},
+  issueDetails,
+  requestJira,
   kvsImpl,
   force = false,
 } = {}) {
@@ -184,14 +217,26 @@ export async function generateLaunchAssets({
   }
 
   const impactItems = await listImpactItems(normalizedLaunchId, kvsImpl);
+  const resolvedDetails =
+    issueDetails !== undefined
+      ? issueDetails
+      : await fetchIssueDetailsFromJira(
+          impactItems.map((item) => item.issueKey),
+          requestJira
+        );
+
   const customerFacingItems = impactItems.filter(
     (item) => item.customerFacing === true
   );
   const selectedItems =
     customerFacingItems.length > 0 ? customerFacingItems : impactItems;
 
+  const legalSourceIssueKeys = impactItems
+    .filter((item) => isLegalImpactItem(item, resolvedDetails))
+    .map((item) => item.issueKey);
+
   const targetTypes = [...BASE_ASSET_TYPES];
-  if (requiresLegalNote(impactItems, issueDetails)) {
+  if (legalSourceIssueKeys.length > 0) {
     targetTypes.push('legal-note');
   }
 
@@ -199,16 +244,6 @@ export async function generateLaunchAssets({
   const existingByType = new Map(existingAssets.map((asset) => [asset.type, asset]));
 
   const baseSourceIssueKeys = selectedItems.map((item) => item.issueKey);
-  const legalSourceIssueKeys = impactItems
-    .filter((item) => {
-      const hasLegalDept =
-        Array.isArray(item.departments) && item.departments.includes('legal');
-      const hasLegalLabel = getIssueLabels(item.issueKey, issueDetails).some((l) =>
-        LEGAL_LABELS.has(l)
-      );
-      return hasLegalDept || hasLegalLabel;
-    })
-    .map((item) => item.issueKey);
 
   for (const type of targetTypes) {
     const existing = existingByType.get(type);
@@ -224,7 +259,7 @@ export async function generateLaunchAssets({
     const content = renderAssetTemplate(type, {
       launch,
       issueKeys,
-      issueDetails,
+      issueDetails: resolvedDetails,
     });
 
     await upsertAsset(
@@ -299,6 +334,13 @@ export async function approveAsset(
   }
   if (typeof approved !== 'boolean') {
     throw new Error('approved must be a boolean');
+  }
+
+  const existing = (await listAssets(normalizedLaunchId, kvsImpl)).find(
+    (asset) => asset.type === normalizedType
+  );
+  if (!existing) {
+    throw new Error(`Asset not found: ${normalizedLaunchId}:${normalizedType}`);
   }
 
   return upsertAsset(

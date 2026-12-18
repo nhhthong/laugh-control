@@ -20,6 +20,7 @@ import ForgeReconciler, {
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { getAssetRoleTitle } from '../assets/roles.js';
 
 export const SPIKE_RESOLVERS = {
   runGtmSpike: 'runGtmSpike',
@@ -60,15 +61,6 @@ export const ASSET_RESOLVERS = {
   updateAsset: 'updateAsset',
   approveAsset: 'approveAsset',
   exportLaunchAssets: 'exportLaunchAssets',
-};
-
-const ASSET_ROLE_TITLES = {
-  faq: 'Support FAQ',
-  kb: 'Support Knowledge Base',
-  'talk-track': 'Sales Talk Track',
-  email: 'Customer Email Announcement',
-  brief: 'Internal Marketing Brief',
-  'legal-note': 'Legal Review Note',
 };
 
 const COLOR_TO_LOZENGE = {
@@ -819,7 +811,7 @@ function App() {
                         <Stack key={asset.type} space="space.100">
                           <Inline space="space.100" alignBlock="center">
                             <Heading as="h4">
-                              {ASSET_ROLE_TITLES[asset.type] ?? asset.type}
+                              {getAssetRoleTitle(asset.type)}
                             </Heading>
                             <Lozenge
                               appearance={isApproved ? 'success' : 'moved'}
