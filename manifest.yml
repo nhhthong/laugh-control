@@ -79,3 +79,4 @@ permissions:
     - read:jira-user
     - storage:app
     - read:confluence-space.summary
+    - read:servicedesk-request
