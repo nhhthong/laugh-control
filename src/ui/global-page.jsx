@@ -23,6 +23,21 @@ export const SETTINGS_RESOLVERS = {
   saveSettings: 'saveSettings',
 };
 
+export const RADAR_RESOLVERS = {
+  checkNow: 'checkNow',
+  listLaunches: 'listLaunches',
+};
+
+function formatTMinus(tMinusDays) {
+  if (typeof tMinusDays !== 'number' || !Number.isFinite(tMinusDays)) {
+    return 'N/A';
+  }
+  if (tMinusDays >= 0) {
+    return `T-${tMinusDays}d`;
+  }
+  return `T+${Math.abs(tMinusDays)}d`;
+}
+
 function App() {
   const [jsmIssueKey, setJsmIssueKey] = useState('GTM-1');
   const [busy, setBusy] = useState(false);
@@ -38,6 +53,10 @@ function App() {
   const [yellowDays, setYellowDays] = useState('7');
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsStatus, setSettingsStatus] = useState(null);
+
+  const [launches, setLaunches] = useState([]);
+  const [radarBusy, setRadarBusy] = useState(false);
+  const [radarStatus, setRadarStatus] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -77,6 +96,43 @@ function App() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function loadLaunches() {
+      try {
+        const items = await invoke(RADAR_RESOLVERS.listLaunches);
+        if (active && Array.isArray(items)) {
+          setLaunches(items);
+        }
+      } catch (err) {
+        if (active) {
+          setRadarStatus({ error: err?.message || String(err) });
+        }
+      }
+    }
+    loadLaunches();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleCheckNow() {
+    setRadarBusy(true);
+    setRadarStatus(null);
+    try {
+      const scanResult = await invoke(RADAR_RESOLVERS.checkNow);
+      const items = await invoke(RADAR_RESOLVERS.listLaunches);
+      if (Array.isArray(items)) {
+        setLaunches(items);
+      }
+      setRadarStatus(scanResult);
+    } catch (err) {
+      setRadarStatus({ error: err?.message || String(err) });
+    } finally {
+      setRadarBusy(false);
+    }
+  }
 
   async function handleSaveSettings() {
     setSettingsBusy(true);
@@ -127,6 +183,32 @@ function App() {
     <Stack space="space.200">
       <Heading as="h1">Launch Control</Heading>
       <Text>Release readiness and Go-To-Market workspace.</Text>
+
+      <Heading as="h2">Release Radar</Heading>
+      <Button
+        appearance="primary"
+        isDisabled={radarBusy}
+        onClick={handleCheckNow}
+      >
+        Check now
+      </Button>
+      {launches.length === 0 ? (
+        <Text>No launches discovered yet. Save watched projects and click Check now.</Text>
+      ) : (
+        <Stack space="space.100">
+          {launches.map((launch) => (
+            <Text key={launch.launchId}>
+              {`${launch.name ?? launch.versionId} | ${launch.projectKey ?? '-'} | ${launch.status} | ${launch.releaseDate ?? 'No date'} | ${formatTMinus(launch.tMinusDays)}`}
+            </Text>
+          ))}
+        </Stack>
+      )}
+      {radarStatus && (
+        <CodeBlock
+          language="json"
+          text={JSON.stringify(radarStatus, null, 2)}
+        />
+      )}
 
       <Heading as="h2">Settings</Heading>
       <Label labelFor="watchedProjects">Watched Projects (comma-separated)</Label>

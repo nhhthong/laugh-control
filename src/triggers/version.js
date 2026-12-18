@@ -9,7 +9,7 @@ export { extractProjectKey };
  *
  * @param {Record<string, any>} event
  * @param {Record<string, any>} [context]
- * @param {{ watchedProjects?: string[], spikeStorage?: { get: (key: string) => Promise<any>, set: (key: string, value: any) => Promise<void> } }} [options]
+ * @param {{ watchedProjects?: string[], spikeStorage?: { get: (key: string) => Promise<any>, set: (key: string, value: any) => Promise<void> }, scanOnMatch?: (info: { event: Record<string, any>, context: Record<string, any>, projectKey: string }) => Promise<any> }} [options]
  */
 export async function handleVersionEvent(event, context = {}, options = {}) {
   const eventType = event?.eventType ?? null;
@@ -40,6 +40,11 @@ export async function handleVersionEvent(event, context = {}, options = {}) {
     };
   }
 
+  let scanResult = null;
+  if (typeof options.scanOnMatch === 'function') {
+    scanResult = await options.scanOnMatch({ event, context, projectKey });
+  }
+
   return {
     ignored: false,
     processed: true,
@@ -48,5 +53,6 @@ export async function handleVersionEvent(event, context = {}, options = {}) {
     versionId: event?.version?.id ?? null,
     versionName: event?.version?.name ?? null,
     cloudId: context?.cloudId ?? null,
+    ...(scanResult !== null ? { scanResult } : {}),
   };
 }
