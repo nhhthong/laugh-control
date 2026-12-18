@@ -61,3 +61,5 @@ Single-context (`GLOSSARY.md` and `docs/adr/` at repo root). See `docs/agents/do
 
 `empowerment` mode, `in-repo` storage, `pr` delivery, notes in `.work/notes.md`. See `docs/agents/workflow.md`.
 
+**Required delivery sequence (never skip):** `plan` (`/plan-spec` / `/plan-tickets`) → `implement` (`/implement-spec` / `/implement-ticket`) → `review-code` (`/review-code`) → `test e2e` (if needed, before opening/finalizing PR).
+
