@@ -1,0 +1,78 @@
+# Launch Control: spec index
+
+Source: `Launch Control_Spec.md` & `Launch Control_Milestone.md`, kept unchanged. Indexed on 2026-12-18.
+Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
+
+## Requirements
+| ID | Where in the source | Status |
+|---|---|---|
+| R0.1 | Spec §1, Codegeist category "Apps for Business Teams" & bonus "Best Agents" | ✅ |
+| R0.2 | Spec §1, Unique & substantially different from Decision Hook | ✅ |
+| R0.3 | Spec §1 & §2.6, Production-only Sharing link, 1-time creation, no redeploy after submit | ✅ |
+| R0.4 | Spec §2.6, No licensing/Marketplace, `app.rovo` metadata, scopes locked before link | ✅ |
+| R0.5 | Spec §2.6, No backend Rovo calls; Rovo content stays in chat | ✅ |
+| R0.6 | Spec §2.5 & §2.10, Event filtering (`projectKey` in Settings, ignore `selfGenerated = true`) | ✅ |
+| R0.7 | Spec §2.10, Graceful degradation if JSM or Rovo is missing on judge site | ✅ |
+| R0.8 | Spec §2.5 & §3, User-run `forge deploy`/`install` via `FORGE_EMAIL`/`FORGE_API_TOKEN` | ⚠️ O-5 |
+| R1.1 | Spec §2.3 F1, Release radar (N-day window, version triggers, "Check now", daily schedule) | ✅ |
+| R1.2 | Spec §2.3 F2, Impact classification by rules + manual override | ✅ |
+| R1.3 | Spec §2.3 F2, Optional LLM-assisted impact classification | ⚠️ O-1 |
+| R1.4 | Spec §2.3 F11, Settings (projects, `GTM` target, departments, checklist, day thresholds) | ⚠️ O-7 |
+| R2.1 | Spec §2.3 F3, Readiness score calculation & color coding by days remaining | ✅ |
+| R2.2 | Spec §2.3 F4, Idempotent `GTM` business task creation, issue links & status sync | ✅ |
+| R2.3 | Spec §2.3 F3 & §2.5 E4, `jira:globalPage` & `jira:issuePanel` UI + empty/error/loading states | ✅ |
+| R3.1 | Spec §2.3 F5, Role-based launch asset drafts with source issue keys & draft/approved state | ⚠️ O-1 |
+| R3.2 | Spec §2.3 F7, Publish "Launch brief" & draft KB to Confluence space | ⚠️ O-2 |
+| R4.1 | Spec §2.3 F6, Rovo agent "Launch Copilot" answering readiness/impact/drafting queries | ✅ |
+| R4.2 | Spec §2.3 F6, Rovo actions (get status, list missing, create missing tasks, save draft) | ✅ |
+| R5.1 | Spec §2.3 F8, Affected JSM requests by org & draft "fixed" replies on release | ⚠️ O-3 |
+| R5.2 | Spec §2.3 F9, 7-day post-release JSM ticket pulse vs 14-day baseline & alert | ⚠️ O-3 |
+| R6.1 | Spec §2.3 F10, Idempotent demo data seed/reset (`lc-demo` label) | ✅ |
+| R6.2 | Spec §2.3 F12, MCP tool `get_launch_brief` (Could; cut first if late) | ✅ |
+| R6.3 | Spec §1 & Milestone M4–M5, Second-site link test, English README, video, Devpost submit | ⚠️ O-4, O-6 |
+
+## Epics
+- e0-spike: R0.1, R0.2, R0.4, R0.5, R0.6, R0.7. cut (#1). #2, #3, #4, #5.
+- e1-foundation: R1.4. waits on O-7.
+- e2-radar-impact: R1.1, R1.2, R1.3. not cut (R1.3 waits on O-1).
+- e3-readiness-tasks: R2.1, R2.2. not cut.
+- e4-ui: R2.3. not cut.
+- e5-assets: R3.1, R3.2. waits on O-1, O-2.
+- e6-rovo-agent: R4.1, R4.2. not cut.
+- e7-jsm: R5.1, R5.2. waits on O-3.
+- e8-demo-data: R6.1. not cut.
+- e9-release: R0.3, R6.2, R6.3. waits on O-4, O-6.
+
+## Metrics
+| ID | Metric | Target | Status |
+|---|---|---|---|
+| M1 | Demo video duration | `< 5 minutes` | ✅ |
+| M2 | Internal code & submission freeze | `2026-12-22 20:00 (UTC+7)` | ✅ |
+| M3 | Hard Codegeist Devpost deadline | `2026-12-23 03:00 (UTC+7)` | ✅ |
+
+## Open points
+- ⚠️ O-1: Enable Forge LLM for F2/F5 (backend, paid per token) or use rules/templates + Rovo chat? Owed by user since 2026-12-17. Needed before E5 (and M2: 2026-12-19, before Sharing link).
+- ⚠️ O-2: Keep Confluence publishing (F7) or drop for Markdown export? Owed by user + E0 spike since 2026-12-17. Needed before E5.
+- ⚠️ O-3: Keep JSM features (F8, F9) or drop? Owed by user + E0 spike since 2026-12-17. Needed before E7.
+- ⚠️ O-4: Use shared dev site (`one-atlas-hlkp`) or create a separate dev site? Owed by user since 2026-12-17. Needed before E0 deploy.
+- ⚠️ O-5: How code is transferred to deploy environment (download files vs GitHub push)? Owed by user since 2026-12-17. Needed before E0 deploy.
+- ⚠️ O-6: Who handles waiting steps (deploy/install/billing/link) and submits on Devpost? Owed by user since 2026-12-17. Needed before M0/M5.
+- ⚠️ O-7: Include `customer success` in default departments (`support`, `sales`, `marketing`, `docs`, `legal`)? Owed by user since 2026-12-17. Needed before E1 (Settings F11).
+
+## Infrastructure
+| Component | First needed by | Status |
+|---|---|---|
+| Atlassian Forge CLI & dev site | E0 | ⚠️ O-4 |
+| Jira Cloud (`read:jira-work`, `write:jira-work`, `read:jira-user`, `storage:app`) | E0 | ✅ |
+| Forge Custom Entities | E1 | ✅ |
+| Rovo (`rovo:agent`, `rovo:action`, `app.rovo`) | E0 / E6 | ✅ |
+| Forge LLM (`llm` module, `main-llm`, `claude`) | E0 / E5 | ⚠️ O-1 |
+| Confluence Cloud (optional app compatibility) | E0 / E5 | ⚠️ O-2 |
+| Jira Service Management (JSM) | E0 / E7 | ⚠️ O-3 |
+
+## Out of scope
+- Recording team decisions or detecting decision conflicts (Decision Hook scope)
+- Auto-sending external emails or JSM customer replies (drafts only; human sends)
+- Atlassian Marketplace submission or licensing declaration
+- Calling Rovo from backend
+- Teamwork Graph dependency
