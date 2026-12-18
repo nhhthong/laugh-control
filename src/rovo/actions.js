@@ -2,6 +2,7 @@ import { kvs } from '@forge/kvs';
 import {
   ASSET_TYPES,
   getLaunch,
+  listImpactItems,
   listLaunches,
 } from '../storage/entities.js';
 import { getLaunchReadiness } from '../readiness/score.js';
@@ -60,6 +61,26 @@ export async function resolveLaunch(payload = {}, kvsImpl = kvs) {
   );
 }
 
+async function getSourceIssueKeys(launchId, kvsImpl, targetDepartment = null) {
+  const impacts = await listImpactItems(launchId, kvsImpl);
+  return impacts
+    .filter((item) => {
+      if (item.customerFacing !== true) {
+        return false;
+      }
+      if (!targetDepartment) {
+        return true;
+      }
+      return (
+        Array.isArray(item.departments) &&
+        item.departments.some(
+          (d) => typeof d === 'string' && d.trim().toLowerCase() === targetDepartment
+        )
+      );
+    })
+    .map((item) => item.issueKey);
+}
+
 /**
  * Rovo action handler: return readiness status for a resolved Launch,
  * or the Readiness Board summary when no specific Launch is requested.
@@ -75,6 +96,7 @@ export async function handleGetLaunchStatus(
     normalizeOptionalString(payload?.launchId) ||
       normalizeOptionalString(payload?.versionName)
   );
+  const projectFilter = normalizeOptionalString(payload?.projectKey);
   const launch = await resolveLaunch(payload, kvsImpl);
 
   if (!launch) {
@@ -85,13 +107,24 @@ export async function handleGetLaunchStatus(
       };
     }
     const board = await getReadinessBoard(kvsImpl);
+    const launches = projectFilter
+      ? board.launches.filter(
+          (l) =>
+            typeof l.projectKey === 'string' &&
+            l.projectKey.toLowerCase() === projectFilter.toLowerCase()
+        )
+      : board.launches;
     return {
       ok: true,
-      ...board,
+      departments: board.departments,
+      launches,
     };
   }
 
-  const readiness = await getLaunchReadiness(launch.launchId, kvsImpl);
+  const [readiness, sourceIssueKeys] = await Promise.all([
+    getLaunchReadiness(launch.launchId, kvsImpl),
+    getSourceIssueKeys(launch.launchId, kvsImpl),
+  ]);
   return {
     ok: true,
     launchId: launch.launchId,
@@ -99,6 +132,7 @@ export async function handleGetLaunchStatus(
     projectKey: launch.projectKey ?? null,
     status: launch.status,
     releaseDate: launch.releaseDate ?? null,
+    sourceIssueKeys,
     overall: readiness.overall,
     byDepartment: readiness.byDepartment.map(
       ({ department, done, required, scorePercent, color }) => ({
@@ -131,9 +165,12 @@ export async function handleListMissingReadiness(
     };
   }
 
-  const readiness = await getLaunchReadiness(launch.launchId, kvsImpl);
   const department = normalizeOptionalString(payload?.department);
   const targetDepartment = department ? department.toLowerCase() : null;
+  const [readiness, sourceIssueKeys] = await Promise.all([
+    getLaunchReadiness(launch.launchId, kvsImpl),
+    getSourceIssueKeys(launch.launchId, kvsImpl, targetDepartment),
+  ]);
 
   const missingItems = readiness.items
     .filter((item) => {
@@ -160,6 +197,7 @@ export async function handleListMissingReadiness(
     ok: true,
     launchId: launch.launchId,
     launchName: launch.name ?? launch.versionId ?? launch.launchId,
+    sourceIssueKeys,
     missingCount: missingItems.length,
     missingItems,
   };
