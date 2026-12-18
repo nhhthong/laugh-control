@@ -57,6 +57,9 @@ modules:
         summarize missing readiness items clearly.
       actions:
         - get-launch-status
+        - list-missing-readiness
+        - create-missing-gtm-tasks
+        - save-asset-draft
 
   action:
     - key: get-launch-status
@@ -64,8 +67,13 @@ modules:
       function: get-launch-status-fn
       actionVerb: GET
       description: Returns structured launch readiness status for a project or release
-        version.
+        version, or the overall readiness board when no launch is specified.
       inputs:
+        launchId:
+          title: Launch ID
+          type: string
+          required: false
+          description: Tracked Launch identifier.
         projectKey:
           title: Project key
           type: string
@@ -76,6 +84,85 @@ modules:
           type: string
           required: false
           description: Jira version name to inspect.
+    - key: list-missing-readiness
+      name: List missing readiness items
+      function: list-missing-fn
+      actionVerb: GET
+      description: Lists incomplete readiness checklist items for a launch,
+        optionally filtered by department.
+      inputs:
+        launchId:
+          title: Launch ID
+          type: string
+          required: false
+          description: Tracked Launch identifier.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key for the launch.
+        versionName:
+          title: Version name
+          type: string
+          required: false
+          description: Jira version name for the launch.
+        department:
+          title: Department
+          type: string
+          required: false
+          description: Optional department name to filter missing items.
+    - key: create-missing-gtm-tasks
+      name: Create missing GTM tasks
+      function: create-gtm-tasks-fn
+      actionVerb: CREATE
+      description: Creates missing Jira GTM tasks for a launch readiness checklist.
+      inputs:
+        launchId:
+          title: Launch ID
+          type: string
+          required: false
+          description: Tracked Launch identifier.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key for the launch.
+        versionName:
+          title: Version name
+          type: string
+          required: false
+          description: Jira version name for the launch.
+    - key: save-asset-draft
+      name: Save asset draft
+      function: save-asset-draft-fn
+      actionVerb: CREATE
+      description: Saves a Markdown draft for a launch GTM asset.
+      inputs:
+        launchId:
+          title: Launch ID
+          type: string
+          required: false
+          description: Tracked Launch identifier.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key for the launch.
+        versionName:
+          title: Version name
+          type: string
+          required: false
+          description: Jira version name for the launch.
+        type:
+          title: Asset type
+          type: string
+          required: true
+          description: Asset type (faq, kb, talk-track, email, brief, legal-note).
+        content:
+          title: Draft content
+          type: string
+          required: true
+          description: Markdown content for the asset draft.
 
   function:
     - key: global-page-resolver
@@ -86,6 +173,12 @@ modules:
       handler: index.dailyScan
     - key: get-launch-status-fn
       handler: index.getLaunchStatus
+    - key: list-missing-fn
+      handler: index.listMissingReadiness
+    - key: create-gtm-tasks-fn
+      handler: index.createMissingGtmTasksAction
+    - key: save-asset-draft-fn
+      handler: index.saveAssetDraft
 
 resources:
   - key: global-page-resource
