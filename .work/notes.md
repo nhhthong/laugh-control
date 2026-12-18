@@ -1,2 +1,5 @@
 # Notes (format: see workflow.md)
 N-1 | 2026-12-18 | note | e0-spike,convention | ASK: Cut e0-spike into 4 vertical slices (#2 scaffold+Rovo+trigger, #3 Jira/GTM spike, #4 Confluence 401 spike, #5 JSM spike) -> accepted under empowerment mode
+D-1 | 2026-12-18 | decision | O-1,R1.3,R3.1,e2-radar-impact,e5-assets | Disable Forge LLM (O-1): Use deterministic rules for F2 and templates for F5, with Rovo Chat (F6) for AI drafting; avoids billing setup, major version bump, and LLM latency/hallucination. Rejected: Enable Forge LLM (Haiku 4.5).
+D-2 | 2026-12-18 | decision | O-4,R6.3,e0-spike,e9-release | Share dev site one-atlas-hlkp (O-4): Reuse existing dev site with isolated demo projectKey and selfGenerated filtering; avoids new site setup overhead. Rejected: Create separate Codegeist dev site.
+D-3 | 2026-12-18 | decision | O-7,R1.4,e1-foundation | Keep 5 default departments (O-7): Default to support, sales, marketing, docs, legal matching F5 templates; users can add customer success in F11 Settings. Rejected: Add customer success to defaults.
