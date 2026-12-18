@@ -1,3 +1,5 @@
+import { recordVersionSpikeEvent } from '../spike/jira-spike.js';
+
 /**
  * Extract the Jira project key from a version lifecycle event payload.
  * @param {Record<string, any>} event
@@ -18,10 +20,14 @@ export function extractProjectKey(event) {
  *
  * @param {Record<string, any>} event
  * @param {Record<string, any>} [context]
- * @param {{ watchedProjects?: string[] }} [options]
+ * @param {{ watchedProjects?: string[], spikeStorage?: { get: (key: string) => Promise<any>, set: (key: string, value: any) => Promise<void> } }} [options]
  */
 export async function handleVersionEvent(event, context = {}, options = {}) {
   const eventType = event?.eventType ?? null;
+
+  if (options.spikeStorage) {
+    await recordVersionSpikeEvent(event, options.spikeStorage);
+  }
 
   if (event?.selfGenerated === true) {
     return {
