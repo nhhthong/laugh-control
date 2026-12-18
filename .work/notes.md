@@ -15,3 +15,4 @@ N-9 | 2026-12-18 | note | e4-ui,convention | ASK: Cut e4-ui into 2 vertical slic
 N-10 | 2026-12-18 | note | T-12,forge,gotcha | jira:issuePanel requires `icon` in manifest.yml (forge lint MANIFEST_INVALID_RULE).
 N-11 | 2026-12-18 | note | e5-assets,convention | ASK: Cut e5-assets into 2 vertical slices (#24 Asset generator & approval, #25 Assets UI & Markdown export) -> accepted under empowerment mode
 N-12 | 2026-12-18 | note | e6-rovo-agent,convention | ASK: Cut e6-rovo-agent into 2 vertical slices (#28 4 Rovo actions, #29 Launch Copilot prompt & starters) -> accepted under empowerment mode
+N-13 | 2026-12-18 | note | T-15,forge,gotcha | Forge manifest function keys are capped at 23 characters (forge lint).
