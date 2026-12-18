@@ -3,6 +3,9 @@ import { kvs } from '@forge/kvs';
 import { handleVersionEvent } from './triggers/version.js';
 import { handleGetLaunchStatus } from './rovo/actions.js';
 import { getSettings, saveSettings } from './storage/settings.js';
+import { listImpactItems, listLaunches } from './storage/entities.js';
+import { computeTMinusDays, scanWatchedProjects } from './radar/scanner.js';
+import { scanLaunchImpact, setImpactOverride } from './radar/impact.js';
 import { createGtmSpikeTask, getVersionSpikeLog } from './spike/jira-spike.js';
 import { checkConfluenceAccess } from './spike/confluence-spike.js';
 import { lookupLinkedJsmRequests } from './spike/jsm-spike.js';
@@ -11,6 +14,17 @@ export const resolverHandler = makeResolver({
   getStatus: async () => handleGetLaunchStatus(),
   getSettings: async () => getSettings(),
   saveSettings: async ({ payload }) => saveSettings(payload ?? {}),
+  checkNow: async () => scanWatchedProjects(),
+  listLaunches: async () => {
+    const launches = await listLaunches();
+    return launches.map((launch) => ({
+      ...launch,
+      tMinusDays: computeTMinusDays(launch.releaseDate),
+    }));
+  },
+  scanLaunchImpact: async ({ payload }) => scanLaunchImpact(payload ?? {}),
+  listLaunchImpact: async ({ payload }) => listImpactItems(payload?.launchId),
+  setImpactOverride: async ({ payload }) => setImpactOverride(payload ?? {}),
   runGtmSpike: async ({ payload }) => createGtmSpikeTask(payload ?? {}),
   getVersionSpikeLog: async () => getVersionSpikeLog(),
   runConfluenceSpike: async () => checkConfluenceAccess(),
@@ -18,7 +32,16 @@ export const resolverHandler = makeResolver({
 });
 
 export async function versionTrigger(event, context) {
-  return handleVersionEvent(event, context, { spikeStorage: kvs });
+  const settings = await getSettings();
+  return handleVersionEvent(event, context, {
+    watchedProjects: settings.watchedProjects,
+    spikeStorage: kvs,
+    scanOnMatch: () => scanWatchedProjects(),
+  });
+}
+
+export async function dailyScan() {
+  return scanWatchedProjects();
 }
 
 export async function getLaunchStatus(payload) {

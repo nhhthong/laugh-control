@@ -32,6 +32,11 @@ modules:
         - avi:jira:updated:version
         - avi:jira:released:version
 
+  scheduledTrigger:
+    - key: daily-radar-scan
+      function: daily-scan-fn
+      interval: day
+
   rovo:agent:
     - key: launch-copilot-agent
       name: Launch Copilot
@@ -68,6 +73,8 @@ modules:
       handler: index.resolverHandler
     - key: version-trigger-fn
       handler: index.versionTrigger
+    - key: daily-scan-fn
+      handler: index.dailyScan
     - key: get-launch-status-fn
       handler: index.getLaunchStatus
 

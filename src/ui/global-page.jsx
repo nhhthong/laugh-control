@@ -23,6 +23,27 @@ export const SETTINGS_RESOLVERS = {
   saveSettings: 'saveSettings',
 };
 
+export const RADAR_RESOLVERS = {
+  checkNow: 'checkNow',
+  listLaunches: 'listLaunches',
+};
+
+export const IMPACT_RESOLVERS = {
+  scanLaunchImpact: 'scanLaunchImpact',
+  listLaunchImpact: 'listLaunchImpact',
+  setImpactOverride: 'setImpactOverride',
+};
+
+function formatTMinus(tMinusDays) {
+  if (typeof tMinusDays !== 'number' || !Number.isFinite(tMinusDays)) {
+    return 'N/A';
+  }
+  if (tMinusDays >= 0) {
+    return `T-${tMinusDays}d`;
+  }
+  return `T+${Math.abs(tMinusDays)}d`;
+}
+
 function App() {
   const [jsmIssueKey, setJsmIssueKey] = useState('GTM-1');
   const [busy, setBusy] = useState(false);
@@ -38,6 +59,15 @@ function App() {
   const [yellowDays, setYellowDays] = useState('7');
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsStatus, setSettingsStatus] = useState(null);
+
+  const [launches, setLaunches] = useState([]);
+  const [radarBusy, setRadarBusy] = useState(false);
+  const [radarStatus, setRadarStatus] = useState(null);
+
+  const [selectedLaunchId, setSelectedLaunchId] = useState(null);
+  const [impactItems, setImpactItems] = useState([]);
+  const [impactBusy, setImpactBusy] = useState(false);
+  const [impactStatus, setImpactStatus] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -77,6 +107,98 @@ function App() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function loadLaunches() {
+      try {
+        const items = await invoke(RADAR_RESOLVERS.listLaunches);
+        if (active && Array.isArray(items)) {
+          setLaunches(items);
+        }
+      } catch (err) {
+        if (active) {
+          setRadarStatus({ error: err?.message || String(err) });
+        }
+      }
+    }
+    loadLaunches();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleCheckNow() {
+    setRadarBusy(true);
+    setRadarStatus(null);
+    try {
+      const scanResult = await invoke(RADAR_RESOLVERS.checkNow);
+      const items = await invoke(RADAR_RESOLVERS.listLaunches);
+      if (Array.isArray(items)) {
+        setLaunches(items);
+      }
+      setRadarStatus(scanResult);
+    } catch (err) {
+      setRadarStatus({ error: err?.message || String(err) });
+    } finally {
+      setRadarBusy(false);
+    }
+  }
+
+  async function handleViewImpact(launchId) {
+    setSelectedLaunchId(launchId);
+    setImpactBusy(true);
+    setImpactStatus(null);
+    try {
+      const items = await invoke(IMPACT_RESOLVERS.listLaunchImpact, {
+        launchId,
+      });
+      setImpactItems(Array.isArray(items) ? items : []);
+    } catch (err) {
+      setImpactStatus({ error: err?.message || String(err) });
+    } finally {
+      setImpactBusy(false);
+    }
+  }
+
+  async function handleScanImpact(launchId) {
+    setSelectedLaunchId(launchId);
+    setImpactBusy(true);
+    setImpactStatus(null);
+    try {
+      const res = await invoke(IMPACT_RESOLVERS.scanLaunchImpact, {
+        launchId,
+      });
+      setImpactItems(Array.isArray(res?.items) ? res.items : []);
+      setImpactStatus({ scannedLaunchId: launchId, count: res?.items?.length ?? 0 });
+    } catch (err) {
+      setImpactStatus({ error: err?.message || String(err) });
+    } finally {
+      setImpactBusy(false);
+    }
+  }
+
+  async function handleToggleCustomerFacing(item) {
+    setImpactBusy(true);
+    setImpactStatus(null);
+    try {
+      const updated = await invoke(IMPACT_RESOLVERS.setImpactOverride, {
+        launchId: item.launchId,
+        issueKey: item.issueKey,
+        customerFacing: !item.customerFacing,
+        departments: item.departments,
+      });
+      setImpactItems((prev) =>
+        prev.map((existing) =>
+          existing.issueKey === item.issueKey ? updated : existing
+        )
+      );
+    } catch (err) {
+      setImpactStatus({ error: err?.message || String(err) });
+    } finally {
+      setImpactBusy(false);
+    }
+  }
 
   async function handleSaveSettings() {
     setSettingsBusy(true);
@@ -127,6 +249,80 @@ function App() {
     <Stack space="space.200">
       <Heading as="h1">Launch Control</Heading>
       <Text>Release readiness and Go-To-Market workspace.</Text>
+
+      <Heading as="h2">Release Radar</Heading>
+      <Button
+        appearance="primary"
+        isDisabled={radarBusy}
+        onClick={handleCheckNow}
+      >
+        Check now
+      </Button>
+      {launches.length === 0 ? (
+        <Text>No launches discovered yet. Save watched projects and click Check now.</Text>
+      ) : (
+        <Stack space="space.100">
+          {launches.map((launch) => (
+            <Stack key={launch.launchId} space="space.050">
+              <Text>
+                {`${launch.name ?? launch.versionId} | ${launch.projectKey ?? '-'} | ${launch.status} | ${launch.releaseDate ?? 'No date'} | ${formatTMinus(launch.tMinusDays)}`}
+              </Text>
+              <ButtonGroup>
+                <Button
+                  isDisabled={impactBusy}
+                  onClick={() => handleScanImpact(launch.launchId)}
+                >
+                  Scan Impact
+                </Button>
+                <Button
+                  isDisabled={impactBusy}
+                  onClick={() => handleViewImpact(launch.launchId)}
+                >
+                  View Impact
+                </Button>
+              </ButtonGroup>
+            </Stack>
+          ))}
+        </Stack>
+      )}
+      {radarStatus && (
+        <CodeBlock
+          language="json"
+          text={JSON.stringify(radarStatus, null, 2)}
+        />
+      )}
+
+      <Heading as="h2">Impact Classification</Heading>
+      {!selectedLaunchId ? (
+        <Text>Select a launch and click Scan Impact or View Impact to inspect affected issues.</Text>
+      ) : (
+        <Stack space="space.100">
+          <Text>{`Launch: ${selectedLaunchId}`}</Text>
+          {impactItems.length === 0 ? (
+            <Text>No impact items recorded for this launch.</Text>
+          ) : (
+            impactItems.map((item) => (
+              <Stack key={item.issueKey} space="space.050">
+                <Text>
+                  {`${item.issueKey} | ${item.customerFacing ? 'Customer-facing' : 'Internal'} | depts: ${item.departments?.length ? item.departments.join(', ') : 'none'} | source: ${item.source}`}
+                </Text>
+                <Button
+                  isDisabled={impactBusy}
+                  onClick={() => handleToggleCustomerFacing(item)}
+                >
+                  {item.customerFacing ? 'Mark Internal' : 'Mark Customer-Facing'}
+                </Button>
+              </Stack>
+            ))
+          )}
+        </Stack>
+      )}
+      {impactStatus && (
+        <CodeBlock
+          language="json"
+          text={JSON.stringify(impactStatus, null, 2)}
+        />
+      )}
 
       <Heading as="h2">Settings</Heading>
       <Label labelFor="watchedProjects">Watched Projects (comma-separated)</Label>
