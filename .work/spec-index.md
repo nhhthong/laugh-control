@@ -38,7 +38,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - e3-readiness-tasks: R2.1, R2.2. done (#15). #16 Readiness Score F3, #17 Idempotent GTM Tasks F4.
 - e4-ui: R2.3. done (#19). #20 Readiness Board UI, #21 jira:issuePanel.
 - e5-assets: R3.1, R3.2. done (#23). #24 Asset generator & approval, #25 Assets UI & Markdown export.
-- e6-rovo-agent: R4.1, R4.2. not cut.
+- e6-rovo-agent: R4.1, R4.2. cut (#27). #28, #29.
 - e7-jsm: R5.1, R5.2. waits on O-3.
 - e8-demo-data: R6.1. not cut.
 - e9-release: R0.3, R6.2, R6.3. waits on O-6.
