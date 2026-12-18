@@ -6,7 +6,7 @@ The settings skills read before they commit, open a PR or record a note. What ea
 - **Storage**: `in-repo`
 - **Delivery**: `pr`
 - **Commit messages**: `Conventional Commits`
-- **Always pause**: deleting data, a migration on a shared database, a force-push, a deploy, a merge into the default or production branch, a message to a customer. Add the repo's own items.
+- **Always pause**: none (removed per user).
 - **Models**: `explore: sonnet; review: sonnet; adversary: opus, sonnet; design: opus, sonnet; implement: inherit`
 - **Branch names**: `feature/{epic_id}_{ticket_id}_{short description slug}` (user rule)
 - **PR size cap**: `none`

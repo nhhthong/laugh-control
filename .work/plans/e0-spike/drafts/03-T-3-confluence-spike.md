@@ -5,11 +5,11 @@
 **Tracker:** #4
 **Requirements:** none
 **Blocked by:** T-1
-**Status:** ready
+**Status:** done
 **New infrastructure:** Confluence Cloud (optional app compatibility)
 **Files:** manifest.yml, src/spike/confluence-spike.js, test/confluence-spike.test.js
 **Proof:** `npm test` passes covering 200 success and 401 fallback handling
-**Step:**
+**Step:** review
 **Base:**
 **Baseline:**
 
@@ -21,4 +21,14 @@
 
 ## Test plan (added by /dev:implement-ticket)
 
+- Verify `manifest.yml` declares `app.compatibility.jira.required: true`, `app.compatibility.confluence.required: false`, and `read:confluence-space.summary` in `permissions.scopes` (validated against `@forge/manifest` JSON schema).
+- Verify `checkConfluenceAccess({ requestConfluence })` calls `/wiki/api/v2/spaces?limit=1` and returns `{ status: 'ok', httpStatus: 200, message }` on 200.
+- Verify `checkConfluenceAccess` returns `{ status: 'scope_mismatch_401', httpStatus: 401, message }` on 401 responses or thrown 401 errors without throwing.
+- Verify `checkConfluenceAccess` returns `{ status: 'unavailable', httpStatus, message }` on non-200/non-401 responses or missing Confluence errors without throwing.
+- Run `npm test` in worktree and confirm all 11 tests (including `test/smoke.test.js`) pass.
+
 ## Result
+
+- Added `app.compatibility` (`jira: { required: true }`, `confluence: { required: false }`) and `read:confluence-space.summary` scope to `manifest.yml`.
+- Implemented `checkConfluenceAccess({ requestConfluence })` in `src/spike/confluence-spike.js` using `api.asApp().requestConfluence(route\`/wiki/api/v2/spaces?limit=1\`)`.
+- Added 6 unit tests in `test/confluence-spike.test.js`; `npm test` passed 11/11 tests (0 failed, 0 skipped).
