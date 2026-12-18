@@ -365,5 +365,12 @@ test('createMissingGtmTasks and syncGtmTaskStatuses reject missing launch and re
     () => syncGtmTaskStatuses({ launchId: 'APP:missing', kvsImpl }),
     /Launch not found: APP:missing/
   );
-  assert.equal(typeof resolverHandler, 'function');
+  await assert.rejects(
+    () => resolverHandler({ call: { functionKey: 'createGtmTasks', payload: {} }, context: {} }),
+    /launchId must be a non-empty string/
+  );
+  await assert.rejects(
+    () => resolverHandler({ call: { functionKey: 'syncGtmTasks', payload: {} }, context: {} }),
+    /launchId must be a non-empty string/
+  );
 });

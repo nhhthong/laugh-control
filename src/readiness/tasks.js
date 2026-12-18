@@ -182,7 +182,7 @@ export async function createMissingGtmTasks({
         project: { key: settings.gtmProjectKey },
         summary: `[${launch.name ?? launch.launchId}] ${item.department}: ${item.taskType}`,
         issuetype: { name: 'Task' },
-        labels: ['launch-control', item.department],
+        labels: ['launch-control', item.department.trim().toLowerCase().replace(/\s+/g, '-')],
         description: buildDescriptionAdf(launch, item, sourceIssueKeys),
       },
     };

@@ -285,5 +285,8 @@ test('getLaunchReadiness rejects missing launch and resolver validates launchId'
     () => getLaunchReadiness('APP:missing', kvsImpl),
     /Launch not found: APP:missing/
   );
-  assert.equal(typeof resolverHandler, 'function');
+  await assert.rejects(
+    () => resolverHandler({ call: { functionKey: 'getLaunchReadiness', payload: {} }, context: {} }),
+    /launchId must be a non-empty string/
+  );
 });
