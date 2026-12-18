@@ -33,7 +33,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 
 ## Epics
 - e0-spike: R0.1, R0.2, R0.4, R0.5, R0.6, R0.7. done (#1). #2 scaffold, #3 Jira/GTM spike, #4 Confluence 401 spike, #5 JSM spike.
-- e1-foundation: R1.4. not cut.
+- e1-foundation: R1.4. cut (#7). #8, #9.
 - e2-radar-impact: R1.1, R1.2, R1.3. not cut.
 - e3-readiness-tasks: R2.1, R2.2. not cut.
 - e4-ui: R2.3. not cut.

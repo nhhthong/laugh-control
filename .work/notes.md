@@ -8,3 +8,4 @@ N-3 | 2026-12-18 | note | T-2,e0-spike,structure | Exposed runGtmSpike and getVe
 D-4 | 2026-12-18 | decision | O-2,R3.2,e5-assets | Drop Confluence publishing F7 (O-2): Live E0 spike on one-atlas-hlkp returned 401 "Unauthorized; scope does not match" (reproducing Atlassian thread 104572); export launch assets as Markdown instead. Rejected: Keep F7 Confluence publishing.
 N-4 | 2026-12-18 | note | E0,forge,gotcha | @forge/resolver default export throws "out_namespaceObject is not a constructor" under package.json "type": "module" in Forge webpack bundler; use named import `makeResolver` from @forge/resolver.
 N-5 | 2026-12-18 | note | E0,forge,gotcha | Forge manifest linter requires `app.rovo.tag` <= 8 chars and `modules.action` (not `modules.rovo:action`).
+N-6 | 2026-12-18 | note | e1-foundation,convention | ASK: Cut e1-foundation into 2 slices (#8 Settings + @forge/kvs migration, #9 domain entity repositories) -> accepted under empowerment mode
