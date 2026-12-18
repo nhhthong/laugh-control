@@ -20,6 +20,7 @@ import {
   generateLaunchAssets,
   updateAssetContent,
 } from './assets/generator.js';
+import { exportLaunchAssetsMarkdown } from './assets/export.js';
 import { createGtmSpikeTask, getVersionSpikeLog } from './spike/jira-spike.js';
 import { checkConfluenceAccess } from './spike/confluence-spike.js';
 import { lookupLinkedJsmRequests } from './spike/jsm-spike.js';
@@ -69,6 +70,10 @@ export const resolverHandler = makeResolver({
   },
   updateAsset: async ({ payload }) => updateAssetContent(payload ?? {}),
   approveAsset: async ({ payload }) => approveAsset(payload ?? {}),
+  exportLaunchAssets: async ({ payload }) => {
+    const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
+    return exportLaunchAssetsMarkdown(launchId);
+  },
   runGtmSpike: async ({ payload }) => createGtmSpikeTask(payload ?? {}),
   getVersionSpikeLog: async () => getVersionSpikeLog(),
   runConfluenceSpike: async () => checkConfluenceAccess(),

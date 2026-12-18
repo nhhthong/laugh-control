@@ -16,6 +16,7 @@ import ForgeReconciler, {
   TabPanel,
   Tabs,
   Text,
+  TextArea,
   Textfield,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
@@ -51,6 +52,23 @@ export const READINESS_RESOLVERS = {
 
 export const BOARD_RESOLVERS = {
   getReadinessBoard: 'getReadinessBoard',
+};
+
+export const ASSET_RESOLVERS = {
+  generateLaunchAssets: 'generateLaunchAssets',
+  listLaunchAssets: 'listLaunchAssets',
+  updateAsset: 'updateAsset',
+  approveAsset: 'approveAsset',
+  exportLaunchAssets: 'exportLaunchAssets',
+};
+
+const ASSET_ROLE_TITLES = {
+  faq: 'Support FAQ',
+  kb: 'Support Knowledge Base',
+  'talk-track': 'Sales Talk Track',
+  email: 'Customer Email Announcement',
+  brief: 'Internal Marketing Brief',
+  'legal-note': 'Legal Review Note',
 };
 
 const COLOR_TO_LOZENGE = {
@@ -107,6 +125,13 @@ function App() {
   const [readinessBusy, setReadinessBusy] = useState(false);
   const [readinessError, setReadinessError] = useState(null);
   const [readinessStatus, setReadinessStatus] = useState(null);
+
+  const [assets, setAssets] = useState([]);
+  const [assetsBusy, setAssetsBusy] = useState(false);
+  const [assetsError, setAssetsError] = useState(null);
+  const [editingAssetType, setEditingAssetType] = useState(null);
+  const [assetDraftContent, setAssetDraftContent] = useState('');
+  const [exportedMarkdown, setExportedMarkdown] = useState(null);
 
   async function refreshBoard(isActive = () => true) {
     setBoardLoading(true);
@@ -198,24 +223,33 @@ function App() {
     setSelectedTab(1);
     setImpactBusy(true);
     setReadinessBusy(true);
+    setAssetsBusy(true);
     setImpactError(null);
     setReadinessError(null);
     setReadinessStatus(null);
+    setAssetsError(null);
+    setEditingAssetType(null);
+    setAssetDraftContent('');
+    setExportedMarkdown(null);
 
     try {
-      const [items, summary] = await Promise.all([
+      const [items, summary, launchAssets] = await Promise.all([
         invoke(IMPACT_RESOLVERS.listLaunchImpact, { launchId }),
         invoke(READINESS_RESOLVERS.getLaunchReadiness, { launchId }),
+        invoke(ASSET_RESOLVERS.listLaunchAssets, { launchId }),
       ]);
       setImpactItems(Array.isArray(items) ? items : []);
       setReadiness(summary ?? null);
+      setAssets(Array.isArray(launchAssets) ? launchAssets : []);
     } catch (err) {
       const message = err?.message || String(err);
       setImpactError(message);
       setReadinessError(message);
+      setAssetsError(message);
     } finally {
       setImpactBusy(false);
       setReadinessBusy(false);
+      setAssetsBusy(false);
     }
   }
 
@@ -286,6 +320,101 @@ function App() {
       setReadinessError(err?.message || String(err));
     } finally {
       setReadinessBusy(false);
+    }
+  }
+
+  async function handleGenerateAssets(launchId) {
+    if (!launchId) {
+      return;
+    }
+    setAssetsBusy(true);
+    setAssetsError(null);
+    setExportedMarkdown(null);
+    try {
+      const res = await invoke(ASSET_RESOLVERS.generateLaunchAssets, {
+        launchId,
+      });
+      setAssets(Array.isArray(res?.assets) ? res.assets : []);
+      setEditingAssetType(null);
+      setAssetDraftContent('');
+    } catch (err) {
+      setAssetsError(err?.message || String(err));
+    } finally {
+      setAssetsBusy(false);
+    }
+  }
+
+  async function handleToggleAssetApproval(asset) {
+    setAssetsBusy(true);
+    setAssetsError(null);
+    try {
+      const updated = await invoke(ASSET_RESOLVERS.approveAsset, {
+        launchId: asset.launchId,
+        type: asset.type,
+        approved: asset.status !== 'approved',
+      });
+      setAssets((prev) =>
+        prev.map((existing) =>
+          existing.type === asset.type ? updated : existing
+        )
+      );
+    } catch (err) {
+      setAssetsError(err?.message || String(err));
+    } finally {
+      setAssetsBusy(false);
+    }
+  }
+
+  function handleStartEditAsset(asset) {
+    setEditingAssetType(asset.type);
+    setAssetDraftContent(asset.content ?? '');
+    setAssetsError(null);
+  }
+
+  function handleCancelEditAsset() {
+    setEditingAssetType(null);
+    setAssetDraftContent('');
+  }
+
+  async function handleSaveAsset(asset) {
+    setAssetsBusy(true);
+    setAssetsError(null);
+    try {
+      const updated = await invoke(ASSET_RESOLVERS.updateAsset, {
+        launchId: asset.launchId,
+        type: asset.type,
+        content: assetDraftContent,
+        status: asset.status,
+      });
+      setAssets((prev) =>
+        prev.map((existing) =>
+          existing.type === asset.type ? updated : existing
+        )
+      );
+      setEditingAssetType(null);
+      setAssetDraftContent('');
+    } catch (err) {
+      setAssetsError(err?.message || String(err));
+    } finally {
+      setAssetsBusy(false);
+    }
+  }
+
+  async function handleExportMarkdown(launchId) {
+    if (!launchId) {
+      return;
+    }
+    setAssetsBusy(true);
+    setAssetsError(null);
+    try {
+      const res = await invoke(ASSET_RESOLVERS.exportLaunchAssets, {
+        launchId,
+      });
+      setExportedMarkdown(res?.markdown ?? '');
+    } catch (err) {
+      setAssetsError(err?.message || String(err));
+    } finally {
+      setAssetsBusy(false);
     }
   }
 
@@ -638,6 +767,124 @@ function App() {
                     language="json"
                     text={JSON.stringify(readinessStatus, null, 2)}
                   />
+                )}
+
+                <Heading as="h3">Launch Assets</Heading>
+                <ButtonGroup>
+                  <Button
+                    appearance="primary"
+                    isDisabled={assetsBusy}
+                    onClick={() => handleGenerateAssets(selectedLaunchId)}
+                  >
+                    Generate Assets
+                  </Button>
+                  <Button
+                    isDisabled={assetsBusy}
+                    onClick={() => handleExportMarkdown(selectedLaunchId)}
+                  >
+                    Export Markdown
+                  </Button>
+                </ButtonGroup>
+
+                {assetsError && (
+                  <SectionMessage appearance="error" title="Launch assets error">
+                    <Text>{assetsError}</Text>
+                  </SectionMessage>
+                )}
+
+                {assetsBusy ? (
+                  <Inline space="space.100" alignBlock="center">
+                    <Spinner label="Loading launch assets..." />
+                    <Text>Loading launch assets...</Text>
+                  </Inline>
+                ) : assets.length === 0 ? (
+                  <SectionMessage
+                    appearance="information"
+                    title="No launch assets generated"
+                  >
+                    <Text>
+                      Click Generate Assets to create role-based Markdown drafts for this launch.
+                    </Text>
+                  </SectionMessage>
+                ) : (
+                  <Stack space="space.150">
+                    {assets.map((asset) => {
+                      const isEditing = editingAssetType === asset.type;
+                      const isApproved = asset.status === 'approved';
+                      const sourcesText = asset.sourceIssueKeys?.length
+                        ? asset.sourceIssueKeys.join(', ')
+                        : 'None';
+
+                      return (
+                        <Stack key={asset.type} space="space.100">
+                          <Inline space="space.100" alignBlock="center">
+                            <Heading as="h4">
+                              {ASSET_ROLE_TITLES[asset.type] ?? asset.type}
+                            </Heading>
+                            <Lozenge
+                              appearance={isApproved ? 'success' : 'moved'}
+                            >
+                              {asset.status ?? 'draft'}
+                            </Lozenge>
+                            <Text>{`Sources: ${sourcesText}`}</Text>
+                            <Button
+                              isDisabled={assetsBusy}
+                              onClick={() => handleToggleAssetApproval(asset)}
+                            >
+                              {isApproved ? 'Unapprove' : 'Approve'}
+                            </Button>
+                            {!isEditing && (
+                              <Button
+                                isDisabled={assetsBusy}
+                                onClick={() => handleStartEditAsset(asset)}
+                              >
+                                Edit
+                              </Button>
+                            )}
+                          </Inline>
+
+                          {isEditing ? (
+                            <Stack space="space.100">
+                              <TextArea
+                                name={`asset-content-${asset.type}`}
+                                value={assetDraftContent}
+                                onChange={(e) =>
+                                  setAssetDraftContent(e.target.value)
+                                }
+                              />
+                              <ButtonGroup>
+                                <Button
+                                  appearance="primary"
+                                  isDisabled={assetsBusy}
+                                  onClick={() => handleSaveAsset(asset)}
+                                >
+                                  Save
+                                </Button>
+                                <Button
+                                  isDisabled={assetsBusy}
+                                  onClick={handleCancelEditAsset}
+                                >
+                                  Cancel
+                                </Button>
+                              </ButtonGroup>
+                            </Stack>
+                          ) : (
+                            <CodeBlock
+                              language="markdown"
+                              text={asset.content ?? ''}
+                            />
+                          )}
+                        </Stack>
+                      );
+                    })}
+                  </Stack>
+                )}
+
+                {exportedMarkdown !== null && (
+                  <Stack space="space.100">
+                    <Heading as="h4">Exported Markdown Bundle</Heading>
+                    <CodeBlock language="markdown" text={exportedMarkdown} />
+                  </Stack>
                 )}
               </Stack>
             )}
