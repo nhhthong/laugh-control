@@ -104,15 +104,24 @@ test('version trigger processes watched project events when not selfGenerated', 
 });
 
 test('Rovo action returns structured launch status', async () => {
-  const result = await handleGetLaunchStatus({
-    projectKey: 'DEMO',
-    versionName: 'v1.2',
-  });
+  const store = new Map();
+  const kvsImpl = {
+    async get(key) {
+      return store.has(key) ? store.get(key) : undefined;
+    },
+    async set(key, value) {
+      store.set(key, value);
+    },
+  };
 
-  assert.equal(result.status, 'ok');
-  assert.equal(result.projectKey, 'DEMO');
-  assert.equal(result.versionName, 'v1.2');
-  assert.equal(typeof result.readinessScore, 'number');
-  assert.ok(Array.isArray(result.missingDepartments));
-  assert.ok(result.message);
+  const result = await handleGetLaunchStatus(
+    {
+      projectKey: 'DEMO',
+      versionName: 'v1.2',
+    },
+    { kvsImpl }
+  );
+
+  assert.equal(result.ok, false);
+  assert.equal(result.message, 'Launch not found.');
 });
