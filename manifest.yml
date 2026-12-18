@@ -1,5 +1,5 @@
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  id: ari:cloud:ecosystem::app/7ecaaca7-ce29-4308-b772-d24834b46c25
   runtime:
     name: nodejs22.x
   compatibility:
@@ -8,7 +8,7 @@ app:
     confluence:
       required: false
   rovo:
-    tag: launchcontrol
+    tag: lcontrol
     description: Jira release readiness and Go-To-Market launch orchestration.
     keywords:
       - launch
@@ -35,19 +35,22 @@ modules:
   rovo:agent:
     - key: launch-copilot-agent
       name: Launch Copilot
-      description: Helps product and GTM teams check release readiness, identify missing launch tasks, and draft launch communications.
+      description: Helps product and GTM teams check release readiness, identify
+        missing launch tasks, and draft launch communications.
       prompt: >
-        You are Launch Copilot, an assistant for Jira release readiness and Go-To-Market coordination.
-        Use your actions to inspect launch status and summarize missing readiness items clearly.
+        You are Launch Copilot, an assistant for Jira release readiness and
+        Go-To-Market coordination. Use your actions to inspect launch status and
+        summarize missing readiness items clearly.
       actions:
         - get-launch-status
 
-  rovo:action:
+  action:
     - key: get-launch-status
       name: Get launch status
       function: get-launch-status-fn
       actionVerb: GET
-      description: Returns structured launch readiness status for a project or release version.
+      description: Returns structured launch readiness status for a project or release
+        version.
       inputs:
         projectKey:
           title: Project key

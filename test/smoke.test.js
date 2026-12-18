@@ -41,8 +41,8 @@ test('manifest.yml declares required modules, app.rovo, scopes, and no licensing
     'rovo:agent "Launch Copilot" must be declared'
   );
 
-  const actions = manifest.modules?.['rovo:action'] ?? [];
-  assert.ok(actions.length >= 1, 'rovo:action must be declared');
+  const actions = manifest.modules?.action ?? [];
+  assert.ok(actions.length >= 1, 'action module must be declared');
 
   const scopes = manifest.permissions?.scopes ?? [];
   for (const requiredScope of [

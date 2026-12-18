@@ -22,7 +22,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R2.2 | Spec §2.3 F4, Idempotent `GTM` business task creation, issue links & status sync | ✅ |
 | R2.3 | Spec §2.3 F3 & §2.5 E4, `jira:globalPage` & `jira:issuePanel` UI + empty/error/loading states | ✅ |
 | R3.1 | Spec §2.3 F5, Role-based launch asset drafts with source issue keys & draft/approved state | ✅ D-1 (template-based) |
-| R3.2 | Spec §2.3 F7, Publish "Launch brief" & draft KB to Confluence space | ⚠️ O-2 |
+| R3.2 | Spec §2.3 F7, Publish "Launch brief" & draft KB to Confluence space | ✅ D-4 (dropped; Markdown export) |
 | R4.1 | Spec §2.3 F6, Rovo agent "Launch Copilot" answering readiness/impact/drafting queries | ✅ |
 | R4.2 | Spec §2.3 F6, Rovo actions (get status, list missing, create missing tasks, save draft) | ✅ |
 | R5.1 | Spec §2.3 F8, Affected JSM requests by org & draft "fixed" replies on release | ⚠️ O-3 |
@@ -37,7 +37,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - e2-radar-impact: R1.1, R1.2, R1.3. not cut.
 - e3-readiness-tasks: R2.1, R2.2. not cut.
 - e4-ui: R2.3. not cut.
-- e5-assets: R3.1, R3.2. waits on O-2.
+- e5-assets: R3.1, R3.2. not cut (F7 dropped per D-4).
 - e6-rovo-agent: R4.1, R4.2. not cut.
 - e7-jsm: R5.1, R5.2. waits on O-3.
 - e8-demo-data: R6.1. not cut.
@@ -52,7 +52,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 
 ## Open points
 - ✅ D-1 (was O-1): Forge LLM disabled for F2/F5; use rules/templates + Rovo chat (F6).
-- ⚠️ O-2: Keep Confluence publishing (F7) or drop for Markdown export? Owed by user + E0 spike since 2026-12-17. Needed before E5.
+- ✅ D-4 (was O-2): Drop Confluence publishing (F7) after live 401 `scope does not match` spike; export Markdown.
 - ⚠️ O-3: Keep JSM features (F8, F9) or drop? Owed by user + E0 spike since 2026-12-17. Needed before E7.
 - ✅ D-2 (was O-4): Share dev site `one-atlas-hlkp` with isolated demo `projectKey` + `selfGenerated` filter.
 - ⚠️ O-5: How code is transferred to deploy environment (download files vs GitHub push)? Owed by user since 2026-12-17. Needed before E0 deploy.
@@ -63,6 +63,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - D-1: Disable Forge LLM (`O-1`); use rules + templates + Rovo Chat (`F6`).
 - D-2: Share dev site `one-atlas-hlkp` (`O-4`) with isolated project & `selfGenerated` filter.
 - D-3: Keep 5 default departments (`O-7`); `customer success` configurable in Settings.
+- D-4: Drop Confluence F7 (`O-2`) after live 401 spike; export Markdown instead.
 
 ## Infrastructure
 | Component | First needed by | Status |
@@ -72,7 +73,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | Forge Custom Entities | E1 | ✅ |
 | Rovo (`rovo:agent`, `rovo:action`, `app.rovo`) | E0 / E6 | ✅ |
 | Forge LLM (`llm` module, `main-llm`, `claude`) | E0 / E5 | ✅ D-1 (disabled) |
-| Confluence Cloud (optional app compatibility) | E0 / E5 | ⚠️ O-2 |
+| Confluence Cloud (optional app compatibility) | E0 / E5 | ✅ D-4 (dropped) |
 | Jira Service Management (JSM) | E0 / E7 | ⚠️ O-3 |
 
 ## Out of scope
