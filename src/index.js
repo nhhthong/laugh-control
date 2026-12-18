@@ -3,7 +3,11 @@ import { kvs } from '@forge/kvs';
 import { handleVersionEvent } from './triggers/version.js';
 import { handleGetLaunchStatus } from './rovo/actions.js';
 import { getSettings, saveSettings } from './storage/settings.js';
-import { listImpactItems, listLaunches } from './storage/entities.js';
+import {
+  listAssets,
+  listImpactItems,
+  listLaunches,
+} from './storage/entities.js';
 import { requireNonEmptyString } from './storage/validation.js';
 import { computeTMinusDays, scanWatchedProjects } from './radar/scanner.js';
 import { scanLaunchImpact, setImpactOverride } from './radar/impact.js';
@@ -11,6 +15,11 @@ import { getLaunchReadiness } from './readiness/score.js';
 import { getReadinessBoard } from './readiness/board.js';
 import { getIssueLaunchContext } from './readiness/issue-context.js';
 import { createMissingGtmTasks, syncGtmTaskStatuses } from './readiness/tasks.js';
+import {
+  approveAsset,
+  generateLaunchAssets,
+  updateAssetContent,
+} from './assets/generator.js';
 import { createGtmSpikeTask, getVersionSpikeLog } from './spike/jira-spike.js';
 import { checkConfluenceAccess } from './spike/confluence-spike.js';
 import { lookupLinkedJsmRequests } from './spike/jsm-spike.js';
@@ -47,6 +56,19 @@ export const resolverHandler = makeResolver({
     const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
     return syncGtmTaskStatuses({ launchId });
   },
+  generateLaunchAssets: async ({ payload }) => {
+    const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
+    return generateLaunchAssets({
+      ...(payload ?? {}),
+      launchId,
+    });
+  },
+  listLaunchAssets: async ({ payload }) => {
+    const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
+    return listAssets(launchId);
+  },
+  updateAsset: async ({ payload }) => updateAssetContent(payload ?? {}),
+  approveAsset: async ({ payload }) => approveAsset(payload ?? {}),
   runGtmSpike: async ({ payload }) => createGtmSpikeTask(payload ?? {}),
   getVersionSpikeLog: async () => getVersionSpikeLog(),
   runConfluenceSpike: async () => checkConfluenceAccess(),
