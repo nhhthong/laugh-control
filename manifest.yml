@@ -24,6 +24,15 @@ modules:
       render: native
       title: Launch Control
 
+  jira:issuePanel:
+    - key: launch-control-issue-panel
+      resource: issue-panel-resource
+      resolver:
+        function: global-page-resolver
+      render: native
+      title: Launch Control
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
   trigger:
     - key: version-events-trigger
       function: version-trigger-fn
@@ -81,6 +90,8 @@ modules:
 resources:
   - key: global-page-resource
     path: src/ui/global-page.jsx
+  - key: issue-panel-resource
+    path: src/ui/issue-panel.jsx
 
 permissions:
   scopes:
