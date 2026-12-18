@@ -32,7 +32,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R6.3 | Spec §1 & Milestone M4–M5, Second-site link test, English README, video, Devpost submit | ⚠️ O-6 (D-2 resolved O-4) |
 
 ## Epics
-- e0-spike: R0.1, R0.2, R0.4, R0.5, R0.6, R0.7. cut (#1). #2, #3, #4, #5.
+- e0-spike: R0.1, R0.2, R0.4, R0.5, R0.6, R0.7. done (#1). #2 scaffold, #3 Jira/GTM spike, #4 Confluence 401 spike, #5 JSM spike.
 - e1-foundation: R1.4. not cut.
 - e2-radar-impact: R1.1, R1.2, R1.3. not cut.
 - e3-readiness-tasks: R2.1, R2.2. not cut.
