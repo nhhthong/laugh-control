@@ -36,6 +36,8 @@ export const IMPACT_RESOLVERS = {
 
 export const READINESS_RESOLVERS = {
   getLaunchReadiness: 'getLaunchReadiness',
+  createGtmTasks: 'createGtmTasks',
+  syncGtmTasks: 'syncGtmTasks',
 };
 
 function formatTMinus(tMinusDays) {
@@ -203,6 +205,26 @@ function App() {
     }
   }
 
+  async function handleReadinessAction(resolverName, launchId) {
+    if (!launchId) {
+      return;
+    }
+    setReadinessBusy(true);
+    setReadinessStatus(null);
+    try {
+      const actionResult = await invoke(resolverName, { launchId });
+      const summary = await invoke(READINESS_RESOLVERS.getLaunchReadiness, {
+        launchId,
+      });
+      setReadiness(summary ?? null);
+      setReadinessStatus(actionResult);
+    } catch (err) {
+      setReadinessStatus({ error: err?.message || String(err) });
+    } finally {
+      setReadinessBusy(false);
+    }
+  }
+
   async function handleToggleCustomerFacing(item) {
     setImpactBusy(true);
     setImpactStatus(null);
@@ -363,6 +385,31 @@ function App() {
           <Text>
             {`Launch: ${readiness.launch?.name ?? readiness.launch?.launchId} | Overall: ${readiness.overall.scorePercent}% (${readiness.overall.done}/${readiness.overall.required}) | Status: ${readiness.overall.color.toUpperCase()} | ${formatTMinus(readiness.overall.tMinusDays)}`}
           </Text>
+          <ButtonGroup>
+            <Button
+              appearance="primary"
+              isDisabled={readinessBusy}
+              onClick={() =>
+                handleReadinessAction(
+                  READINESS_RESOLVERS.createGtmTasks,
+                  readiness.launch?.launchId ?? selectedLaunchId
+                )
+              }
+            >
+              Create GTM Tasks
+            </Button>
+            <Button
+              isDisabled={readinessBusy}
+              onClick={() =>
+                handleReadinessAction(
+                  READINESS_RESOLVERS.syncGtmTasks,
+                  readiness.launch?.launchId ?? selectedLaunchId
+                )
+              }
+            >
+              Sync GTM Statuses
+            </Button>
+          </ButtonGroup>
           {readiness.byDepartment.length === 0 ? (
             <Text>No customer-facing departments affected yet. Run Scan Impact first.</Text>
           ) : (

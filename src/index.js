@@ -8,6 +8,7 @@ import { requireNonEmptyString } from './storage/validation.js';
 import { computeTMinusDays, scanWatchedProjects } from './radar/scanner.js';
 import { scanLaunchImpact, setImpactOverride } from './radar/impact.js';
 import { getLaunchReadiness } from './readiness/score.js';
+import { createMissingGtmTasks, syncGtmTaskStatuses } from './readiness/tasks.js';
 import { createGtmSpikeTask, getVersionSpikeLog } from './spike/jira-spike.js';
 import { checkConfluenceAccess } from './spike/confluence-spike.js';
 import { lookupLinkedJsmRequests } from './spike/jsm-spike.js';
@@ -30,6 +31,14 @@ export const resolverHandler = makeResolver({
   getLaunchReadiness: async ({ payload }) => {
     const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
     return getLaunchReadiness(launchId);
+  },
+  createGtmTasks: async ({ payload }) => {
+    const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
+    return createMissingGtmTasks({ launchId });
+  },
+  syncGtmTasks: async ({ payload }) => {
+    const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
+    return syncGtmTaskStatuses({ launchId });
   },
   runGtmSpike: async ({ payload }) => createGtmSpikeTask(payload ?? {}),
   getVersionSpikeLog: async () => getVersionSpikeLog(),
