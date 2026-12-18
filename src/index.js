@@ -4,8 +4,10 @@ import { handleVersionEvent } from './triggers/version.js';
 import { handleGetLaunchStatus } from './rovo/actions.js';
 import { getSettings, saveSettings } from './storage/settings.js';
 import { listImpactItems, listLaunches } from './storage/entities.js';
+import { requireNonEmptyString } from './storage/validation.js';
 import { computeTMinusDays, scanWatchedProjects } from './radar/scanner.js';
 import { scanLaunchImpact, setImpactOverride } from './radar/impact.js';
+import { getLaunchReadiness } from './readiness/score.js';
 import { createGtmSpikeTask, getVersionSpikeLog } from './spike/jira-spike.js';
 import { checkConfluenceAccess } from './spike/confluence-spike.js';
 import { lookupLinkedJsmRequests } from './spike/jsm-spike.js';
@@ -25,6 +27,10 @@ export const resolverHandler = makeResolver({
   scanLaunchImpact: async ({ payload }) => scanLaunchImpact(payload ?? {}),
   listLaunchImpact: async ({ payload }) => listImpactItems(payload?.launchId),
   setImpactOverride: async ({ payload }) => setImpactOverride(payload ?? {}),
+  getLaunchReadiness: async ({ payload }) => {
+    const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
+    return getLaunchReadiness(launchId);
+  },
   runGtmSpike: async ({ payload }) => createGtmSpikeTask(payload ?? {}),
   getVersionSpikeLog: async () => getVersionSpikeLog(),
   runConfluenceSpike: async () => checkConfluenceAccess(),
