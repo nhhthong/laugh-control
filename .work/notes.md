@@ -10,3 +10,4 @@ N-4 | 2026-12-18 | note | E0,forge,gotcha | @forge/resolver default export throw
 N-5 | 2026-12-18 | note | E0,forge,gotcha | Forge manifest linter requires `app.rovo.tag` <= 8 chars and `modules.action` (not `modules.rovo:action`).
 N-6 | 2026-12-18 | note | e1-foundation,convention | ASK: Cut e1-foundation into 2 slices (#8 Settings + @forge/kvs migration, #9 domain entity repositories) -> accepted under empowerment mode
 N-7 | 2026-12-18 | note | e2-radar-impact,convention | ASK: Cut e2-radar-impact into 2 vertical slices (#12 Release Radar F1, #13 Impact Classification F2/D-1) -> accepted under empowerment mode
+N-8 | 2026-12-18 | note | e3-readiness-tasks,convention | ASK: Cut e3-readiness-tasks into 2 vertical slices (#16 Readiness Score F3, #17 Idempotent GTM Tasks F4) -> accepted under empowerment mode
