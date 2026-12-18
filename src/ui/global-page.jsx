@@ -30,7 +30,12 @@ function App() {
 
   const [watchedProjectsInput, setWatchedProjectsInput] = useState('');
   const [gtmProjectKey, setGtmProjectKey] = useState('GTM');
+  const [departmentsInput, setDepartmentsInput] = useState(
+    'support, sales, marketing, docs, legal'
+  );
   const [lookaheadDays, setLookaheadDays] = useState('14');
+  const [redDays, setRedDays] = useState('3');
+  const [yellowDays, setYellowDays] = useState('7');
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsStatus, setSettingsStatus] = useState(null);
 
@@ -49,7 +54,14 @@ function App() {
             : ''
         );
         setGtmProjectKey(settings.gtmProjectKey ?? 'GTM');
+        setDepartmentsInput(
+          Array.isArray(settings.departments)
+            ? settings.departments.join(', ')
+            : 'support, sales, marketing, docs, legal'
+        );
         setLookaheadDays(String(settings.lookaheadDays ?? 14));
+        setRedDays(String(settings.thresholds?.redDays ?? 3));
+        setYellowDays(String(settings.thresholds?.yellowDays ?? 7));
       } catch (err) {
         if (active) {
           setSettingsStatus({ error: err?.message || String(err) });
@@ -70,18 +82,27 @@ function App() {
     setSettingsBusy(true);
     setSettingsStatus(null);
     try {
-      const watchedProjects = watchedProjectsInput
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
+      const parseCsv = (raw) =>
+        raw
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
       const saved = await invoke(SETTINGS_RESOLVERS.saveSettings, {
-        watchedProjects,
+        watchedProjects: parseCsv(watchedProjectsInput),
         gtmProjectKey: gtmProjectKey.trim(),
+        departments: parseCsv(departmentsInput),
         lookaheadDays: Number(lookaheadDays),
+        thresholds: {
+          redDays: Number(redDays),
+          yellowDays: Number(yellowDays),
+        },
       });
       setWatchedProjectsInput(saved.watchedProjects.join(', '));
       setGtmProjectKey(saved.gtmProjectKey);
+      setDepartmentsInput(saved.departments.join(', '));
       setLookaheadDays(String(saved.lookaheadDays));
+      setRedDays(String(saved.thresholds.redDays));
+      setYellowDays(String(saved.thresholds.yellowDays));
       setSettingsStatus({ saved });
     } catch (err) {
       setSettingsStatus({ error: err?.message || String(err) });
@@ -124,6 +145,14 @@ function App() {
         onChange={(e) => setGtmProjectKey(e.target.value)}
         placeholder="GTM"
       />
+      <Label labelFor="departments">Departments (comma-separated)</Label>
+      <Textfield
+        id="departments"
+        name="departments"
+        value={departmentsInput}
+        onChange={(e) => setDepartmentsInput(e.target.value)}
+        placeholder="support, sales, marketing, docs, legal"
+      />
       <Label labelFor="lookaheadDays">Lookahead Days</Label>
       <Textfield
         id="lookaheadDays"
@@ -131,6 +160,22 @@ function App() {
         value={lookaheadDays}
         onChange={(e) => setLookaheadDays(e.target.value)}
         placeholder="14"
+      />
+      <Label labelFor="redDays">Red Threshold (days)</Label>
+      <Textfield
+        id="redDays"
+        name="redDays"
+        value={redDays}
+        onChange={(e) => setRedDays(e.target.value)}
+        placeholder="3"
+      />
+      <Label labelFor="yellowDays">Yellow Threshold (days)</Label>
+      <Textfield
+        id="yellowDays"
+        name="yellowDays"
+        value={yellowDays}
+        onChange={(e) => setYellowDays(e.target.value)}
+        placeholder="7"
       />
       <Button
         appearance="primary"

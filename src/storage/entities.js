@@ -1,4 +1,8 @@
 import { kvs } from '@forge/kvs';
+import {
+  normalizeStringArray as normalizeRequiredStringArray,
+  requireNonEmptyString,
+} from './validation.js';
 
 export const LAUNCH_STATUSES = ['upcoming', 'released', 'archived'];
 export const IMPACT_SOURCES = ['rule', 'manual'];
@@ -14,17 +18,6 @@ export const ASSET_TYPES = [
 export const ASSET_STATUSES = ['draft', 'approved'];
 
 const LAUNCHES_INDEX_KEY = 'launches:index';
-
-function isNonEmptyString(value) {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
-function requireNonEmptyString(value, fieldName) {
-  if (!isNonEmptyString(value)) {
-    throw new Error(`${fieldName} must be a non-empty string`);
-  }
-  return value.trim();
-}
 
 function normalizeOptionalString(value, fieldName, fallback = null) {
   if (value === undefined) {
@@ -64,12 +57,7 @@ function normalizeStringArray(value, fieldName, fallback = []) {
   if (value === undefined) {
     return [...fallback];
   }
-  if (!Array.isArray(value)) {
-    throw new Error(`${fieldName} must be an array`);
-  }
-  return value.map((entry, idx) =>
-    requireNonEmptyString(entry, `${fieldName}[${idx}]`)
-  );
+  return normalizeRequiredStringArray(value, fieldName, { allowEmpty: true });
 }
 
 async function readIndex(indexKey, kvsImpl) {

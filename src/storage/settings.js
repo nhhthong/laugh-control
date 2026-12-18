@@ -1,4 +1,5 @@
 import { kvs } from '@forge/kvs';
+import { isNonEmptyString, normalizeStringArray } from './validation.js';
 
 export const SETTINGS_KEY = 'settings:global';
 
@@ -47,23 +48,12 @@ function cloneDefaultSettings() {
   };
 }
 
-function isNonEmptyString(value) {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
-function normalizeStringArray(value, fieldName, { allowEmpty = false } = {}) {
-  if (!Array.isArray(value)) {
-    throw new Error(`${fieldName} must be an array`);
+function tryOrDefault(fn, fallback) {
+  try {
+    return fn();
+  } catch {
+    return fallback;
   }
-  if (!allowEmpty && value.length === 0) {
-    throw new Error(`${fieldName} must be a non-empty array`);
-  }
-  return value.map((item, idx) => {
-    if (!isNonEmptyString(item)) {
-      throw new Error(`${fieldName}[${idx}] must be a non-empty string`);
-    }
-    return item.trim();
-  });
 }
 
 function normalizeChecklist(value) {
@@ -117,35 +107,31 @@ function mergeWithDefaults(stored) {
   }
 
   return {
-    watchedProjects: Array.isArray(stored.watchedProjects)
-      ? [...stored.watchedProjects]
-      : defaults.watchedProjects,
+    watchedProjects: tryOrDefault(
+      () => normalizeStringArray(stored.watchedProjects, 'watchedProjects', { allowEmpty: true }),
+      defaults.watchedProjects
+    ),
     gtmProjectKey: isNonEmptyString(stored.gtmProjectKey)
       ? stored.gtmProjectKey.trim()
       : defaults.gtmProjectKey,
-    departments:
-      Array.isArray(stored.departments) && stored.departments.length > 0
-        ? [...stored.departments]
-        : defaults.departments,
-    checklistByDepartment:
-      stored.checklistByDepartment &&
-      typeof stored.checklistByDepartment === 'object' &&
-      !Array.isArray(stored.checklistByDepartment) &&
-      Object.keys(stored.checklistByDepartment).length > 0
-        ? cloneChecklist(stored.checklistByDepartment)
-        : defaults.checklistByDepartment,
+    departments: tryOrDefault(
+      () => normalizeStringArray(stored.departments, 'departments'),
+      defaults.departments
+    ),
+    checklistByDepartment: tryOrDefault(
+      () => normalizeChecklist(stored.checklistByDepartment),
+      defaults.checklistByDepartment
+    ),
     lookaheadDays:
       typeof stored.lookaheadDays === 'number' &&
       Number.isFinite(stored.lookaheadDays) &&
       stored.lookaheadDays > 0
         ? stored.lookaheadDays
         : defaults.lookaheadDays,
-    thresholds:
-      stored.thresholds &&
-      typeof stored.thresholds === 'object' &&
-      !Array.isArray(stored.thresholds)
-        ? { ...defaults.thresholds, ...stored.thresholds }
-        : defaults.thresholds,
+    thresholds: tryOrDefault(
+      () => normalizeThresholds({ ...defaults.thresholds, ...stored.thresholds }),
+      defaults.thresholds
+    ),
   };
 }
 
