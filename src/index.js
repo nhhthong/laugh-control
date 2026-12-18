@@ -53,8 +53,6 @@ export const resolverHandler = makeResolver({
   runJsmSpike: async ({ payload }) => lookupLinkedJsmRequests(payload ?? {}),
 });
 
-export const issuePanelResolverHandler = resolverHandler;
-
 export async function versionTrigger(event, context) {
   const settings = await getSettings();
   return handleVersionEvent(event, context, {

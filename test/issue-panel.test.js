@@ -12,7 +12,7 @@ import {
   upsertLaunch,
   upsertReadinessItem,
 } from '../src/storage/entities.js';
-import { issuePanelResolverHandler, resolverHandler } from '../src/index.js';
+import { resolverHandler } from '../src/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -227,8 +227,6 @@ test('getIssueLaunchContext resolver is wired in resolverHandler with context fa
   const setMock = mock.method(kvs, 'set', (key, value) => kvsImpl.set(key, value));
 
   try {
-    assert.equal(issuePanelResolverHandler, resolverHandler);
-
     const viaPayload = await resolverHandler({
       call: { functionKey: 'getIssueLaunchContext', payload: { issueKey: 'GTM-77' } },
       context: {},

@@ -108,19 +108,25 @@ function App() {
   const [readinessError, setReadinessError] = useState(null);
   const [readinessStatus, setReadinessStatus] = useState(null);
 
-  async function refreshBoard() {
+  async function refreshBoard(isActive = () => true) {
     setBoardLoading(true);
     setBoardError(null);
     try {
       const data = await invoke(BOARD_RESOLVERS.getReadinessBoard);
-      setBoard({
-        departments: Array.isArray(data?.departments) ? data.departments : [],
-        launches: Array.isArray(data?.launches) ? data.launches : [],
-      });
+      if (isActive()) {
+        setBoard({
+          departments: Array.isArray(data?.departments) ? data.departments : [],
+          launches: Array.isArray(data?.launches) ? data.launches : [],
+        });
+      }
     } catch (err) {
-      setBoardError(err?.message || String(err));
+      if (isActive()) {
+        setBoardError(err?.message || String(err));
+      }
     } finally {
-      setBoardLoading(false);
+      if (isActive()) {
+        setBoardLoading(false);
+      }
     }
   }
 
@@ -166,28 +172,7 @@ function App() {
 
   useEffect(() => {
     let active = true;
-    async function loadInitialBoard() {
-      setBoardLoading(true);
-      setBoardError(null);
-      try {
-        const data = await invoke(BOARD_RESOLVERS.getReadinessBoard);
-        if (active) {
-          setBoard({
-            departments: Array.isArray(data?.departments) ? data.departments : [],
-            launches: Array.isArray(data?.launches) ? data.launches : [],
-          });
-        }
-      } catch (err) {
-        if (active) {
-          setBoardError(err?.message || String(err));
-        }
-      } finally {
-        if (active) {
-          setBoardLoading(false);
-        }
-      }
-    }
-    loadInitialBoard();
+    refreshBoard(() => active);
     return () => {
       active = false;
     };
