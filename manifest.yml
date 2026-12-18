@@ -1,0 +1,75 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  runtime:
+    name: nodejs22.x
+  rovo:
+    tag: launchcontrol
+    description: Jira release readiness and Go-To-Market launch orchestration.
+    keywords:
+      - launch
+      - release
+      - gtm
+
+modules:
+  jira:globalPage:
+    - key: launch-control-global-page
+      resource: global-page-resource
+      resolver:
+        function: global-page-resolver
+      render: native
+      title: Launch Control
+
+  trigger:
+    - key: version-events-trigger
+      function: version-trigger-fn
+      events:
+        - avi:jira:created:version
+        - avi:jira:updated:version
+        - avi:jira:released:version
+
+  rovo:agent:
+    - key: launch-copilot-agent
+      name: Launch Copilot
+      description: Helps product and GTM teams check release readiness, identify missing launch tasks, and draft launch communications.
+      prompt: >
+        You are Launch Copilot, an assistant for Jira release readiness and Go-To-Market coordination.
+        Use your actions to inspect launch status and summarize missing readiness items clearly.
+      actions:
+        - get-launch-status
+
+  rovo:action:
+    - key: get-launch-status
+      name: Get launch status
+      function: get-launch-status-fn
+      actionVerb: GET
+      description: Returns structured launch readiness status for a project or release version.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key to inspect.
+        versionName:
+          title: Version name
+          type: string
+          required: false
+          description: Jira version name to inspect.
+
+  function:
+    - key: global-page-resolver
+      handler: index.resolverHandler
+    - key: version-trigger-fn
+      handler: index.versionTrigger
+    - key: get-launch-status-fn
+      handler: index.getLaunchStatus
+
+resources:
+  - key: global-page-resource
+    path: src/ui/global-page.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
