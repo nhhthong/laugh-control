@@ -3,9 +3,18 @@ import ForgeReconciler, {
   Button,
   ButtonGroup,
   CodeBlock,
+  DynamicTable,
   Heading,
+  Inline,
   Label,
+  Lozenge,
+  SectionMessage,
+  Spinner,
   Stack,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
   Text,
   Textfield,
 } from '@forge/react';
@@ -40,6 +49,20 @@ export const READINESS_RESOLVERS = {
   syncGtmTasks: 'syncGtmTasks',
 };
 
+export const BOARD_RESOLVERS = {
+  getReadinessBoard: 'getReadinessBoard',
+};
+
+const COLOR_TO_LOZENGE = {
+  green: 'success',
+  yellow: 'moved',
+  red: 'removed',
+};
+
+export function colorToLozengeAppearance(color) {
+  return COLOR_TO_LOZENGE[color] ?? 'default';
+}
+
 function formatTMinus(tMinusDays) {
   if (typeof tMinusDays !== 'number' || !Number.isFinite(tMinusDays)) {
     return 'N/A';
@@ -51,6 +74,8 @@ function formatTMinus(tMinusDays) {
 }
 
 function App() {
+  const [selectedTab, setSelectedTab] = useState(0);
+
   const [jsmIssueKey, setJsmIssueKey] = useState('GTM-1');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
@@ -64,25 +89,52 @@ function App() {
   const [redDays, setRedDays] = useState('3');
   const [yellowDays, setYellowDays] = useState('7');
   const [settingsBusy, setSettingsBusy] = useState(false);
-  const [settingsStatus, setSettingsStatus] = useState(null);
+  const [settingsError, setSettingsError] = useState(null);
+  const [settingsSaved, setSettingsSaved] = useState(false);
 
-  const [launches, setLaunches] = useState([]);
+  const [board, setBoard] = useState({ departments: [], launches: [] });
+  const [boardLoading, setBoardLoading] = useState(true);
+  const [boardError, setBoardError] = useState(null);
   const [radarBusy, setRadarBusy] = useState(false);
   const [radarStatus, setRadarStatus] = useState(null);
 
   const [selectedLaunchId, setSelectedLaunchId] = useState(null);
   const [impactItems, setImpactItems] = useState([]);
   const [impactBusy, setImpactBusy] = useState(false);
-  const [impactStatus, setImpactStatus] = useState(null);
+  const [impactError, setImpactError] = useState(null);
 
   const [readiness, setReadiness] = useState(null);
   const [readinessBusy, setReadinessBusy] = useState(false);
+  const [readinessError, setReadinessError] = useState(null);
   const [readinessStatus, setReadinessStatus] = useState(null);
+
+  async function refreshBoard(isActive = () => true) {
+    setBoardLoading(true);
+    setBoardError(null);
+    try {
+      const data = await invoke(BOARD_RESOLVERS.getReadinessBoard);
+      if (isActive()) {
+        setBoard({
+          departments: Array.isArray(data?.departments) ? data.departments : [],
+          launches: Array.isArray(data?.launches) ? data.launches : [],
+        });
+      }
+    } catch (err) {
+      if (isActive()) {
+        setBoardError(err?.message || String(err));
+      }
+    } finally {
+      if (isActive()) {
+        setBoardLoading(false);
+      }
+    }
+  }
 
   useEffect(() => {
     let active = true;
     async function loadSettings() {
       setSettingsBusy(true);
+      setSettingsError(null);
       try {
         const settings = await invoke(SETTINGS_RESOLVERS.getSettings);
         if (!active || !settings) {
@@ -104,7 +156,7 @@ function App() {
         setYellowDays(String(settings.thresholds?.yellowDays ?? 7));
       } catch (err) {
         if (active) {
-          setSettingsStatus({ error: err?.message || String(err) });
+          setSettingsError(err?.message || String(err));
         }
       } finally {
         if (active) {
@@ -120,19 +172,7 @@ function App() {
 
   useEffect(() => {
     let active = true;
-    async function loadLaunches() {
-      try {
-        const items = await invoke(RADAR_RESOLVERS.listLaunches);
-        if (active && Array.isArray(items)) {
-          setLaunches(items);
-        }
-      } catch (err) {
-        if (active) {
-          setRadarStatus({ error: err?.message || String(err) });
-        }
-      }
-    }
-    loadLaunches();
+    refreshBoard(() => active);
     return () => {
       active = false;
     };
@@ -140,94 +180,69 @@ function App() {
 
   async function handleCheckNow() {
     setRadarBusy(true);
+    setBoardError(null);
     setRadarStatus(null);
     try {
       const scanResult = await invoke(RADAR_RESOLVERS.checkNow);
-      const items = await invoke(RADAR_RESOLVERS.listLaunches);
-      if (Array.isArray(items)) {
-        setLaunches(items);
-      }
       setRadarStatus(scanResult);
+      await refreshBoard();
     } catch (err) {
-      setRadarStatus({ error: err?.message || String(err) });
+      setBoardError(err?.message || String(err));
     } finally {
       setRadarBusy(false);
     }
   }
 
-  async function handleViewImpact(launchId) {
+  async function loadLaunchDetail(launchId) {
     setSelectedLaunchId(launchId);
+    setSelectedTab(1);
     setImpactBusy(true);
-    setImpactStatus(null);
+    setReadinessBusy(true);
+    setImpactError(null);
+    setReadinessError(null);
+    setReadinessStatus(null);
+
     try {
-      const items = await invoke(IMPACT_RESOLVERS.listLaunchImpact, {
-        launchId,
-      });
+      const [items, summary] = await Promise.all([
+        invoke(IMPACT_RESOLVERS.listLaunchImpact, { launchId }),
+        invoke(READINESS_RESOLVERS.getLaunchReadiness, { launchId }),
+      ]);
       setImpactItems(Array.isArray(items) ? items : []);
+      setReadiness(summary ?? null);
     } catch (err) {
-      setImpactStatus({ error: err?.message || String(err) });
+      const message = err?.message || String(err);
+      setImpactError(message);
+      setReadinessError(message);
     } finally {
       setImpactBusy(false);
+      setReadinessBusy(false);
     }
   }
 
   async function handleScanImpact(launchId) {
-    setSelectedLaunchId(launchId);
-    setImpactBusy(true);
-    setImpactStatus(null);
-    try {
-      const res = await invoke(IMPACT_RESOLVERS.scanLaunchImpact, {
-        launchId,
-      });
-      setImpactItems(Array.isArray(res?.items) ? res.items : []);
-      setImpactStatus({ scannedLaunchId: launchId, count: res?.items?.length ?? 0 });
-    } catch (err) {
-      setImpactStatus({ error: err?.message || String(err) });
-    } finally {
-      setImpactBusy(false);
-    }
-  }
-
-  async function handleViewReadiness(launchId) {
-    setSelectedLaunchId(launchId);
-    setReadinessBusy(true);
-    setReadinessStatus(null);
-    try {
-      const summary = await invoke(READINESS_RESOLVERS.getLaunchReadiness, {
-        launchId,
-      });
-      setReadiness(summary ?? null);
-    } catch (err) {
-      setReadiness(null);
-      setReadinessStatus({ error: err?.message || String(err) });
-    } finally {
-      setReadinessBusy(false);
-    }
-  }
-
-  async function handleReadinessAction(resolverName, launchId) {
     if (!launchId) {
       return;
     }
-    setReadinessBusy(true);
-    setReadinessStatus(null);
+    setImpactBusy(true);
+    setImpactError(null);
     try {
-      const actionResult = await invoke(resolverName, { launchId });
+      const res = await invoke(IMPACT_RESOLVERS.scanLaunchImpact, { launchId });
+      setImpactItems(Array.isArray(res?.items) ? res.items : []);
       const summary = await invoke(READINESS_RESOLVERS.getLaunchReadiness, {
         launchId,
       });
       setReadiness(summary ?? null);
-      setReadinessStatus(actionResult);
+      await refreshBoard();
     } catch (err) {
-      setReadinessStatus({ error: err?.message || String(err) });
+      setImpactError(err?.message || String(err));
     } finally {
-      setReadinessBusy(false);
+      setImpactBusy(false);
     }
   }
 
   async function handleToggleCustomerFacing(item) {
     setImpactBusy(true);
-    setImpactStatus(null);
+    setImpactError(null);
     try {
       const updated = await invoke(IMPACT_RESOLVERS.setImpactOverride, {
         launchId: item.launchId,
@@ -240,16 +255,44 @@ function App() {
           existing.issueKey === item.issueKey ? updated : existing
         )
       );
+      const summary = await invoke(READINESS_RESOLVERS.getLaunchReadiness, {
+        launchId: item.launchId,
+      });
+      setReadiness(summary ?? null);
+      await refreshBoard();
     } catch (err) {
-      setImpactStatus({ error: err?.message || String(err) });
+      setImpactError(err?.message || String(err));
     } finally {
       setImpactBusy(false);
     }
   }
 
+  async function handleReadinessAction(resolverName, launchId) {
+    if (!launchId) {
+      return;
+    }
+    setReadinessBusy(true);
+    setReadinessError(null);
+    setReadinessStatus(null);
+    try {
+      const actionResult = await invoke(resolverName, { launchId });
+      const summary = await invoke(READINESS_RESOLVERS.getLaunchReadiness, {
+        launchId,
+      });
+      setReadiness(summary ?? null);
+      setReadinessStatus(actionResult);
+      await refreshBoard();
+    } catch (err) {
+      setReadinessError(err?.message || String(err));
+    } finally {
+      setReadinessBusy(false);
+    }
+  }
+
   async function handleSaveSettings() {
     setSettingsBusy(true);
-    setSettingsStatus(null);
+    setSettingsError(null);
+    setSettingsSaved(false);
     try {
       const parseCsv = (raw) =>
         raw
@@ -272,9 +315,10 @@ function App() {
       setLookaheadDays(String(saved.lookaheadDays));
       setRedDays(String(saved.thresholds.redDays));
       setYellowDays(String(saved.thresholds.yellowDays));
-      setSettingsStatus({ saved });
+      setSettingsSaved(true);
+      await refreshBoard();
     } catch (err) {
-      setSettingsStatus({ error: err?.message || String(err) });
+      setSettingsError(err?.message || String(err));
     } finally {
       setSettingsBusy(false);
     }
@@ -292,254 +336,437 @@ function App() {
     }
   }
 
+  const boardHead = {
+    cells: [
+      { key: 'launch', content: 'Launch' },
+      { key: 'project', content: 'Project' },
+      { key: 'tminus', content: 'T-minus' },
+      { key: 'overall', content: 'Overall' },
+      ...board.departments.map((dept) => ({
+        key: `dept-${dept}`,
+        content: dept,
+      })),
+      { key: 'actions', content: 'Actions' },
+    ],
+  };
+
+  const boardRows = board.launches.map((launch) => {
+    const deptMap = new Map(
+      (launch.byDepartment ?? []).map((entry) => [entry.department, entry])
+    );
+
+    return {
+      key: launch.launchId,
+      cells: [
+        {
+          key: 'launch',
+          content: (
+            <Stack space="space.025">
+              <Text>{launch.name ?? launch.launchId}</Text>
+              <Text>{launch.status}</Text>
+            </Stack>
+          ),
+        },
+        {
+          key: 'project',
+          content: launch.projectKey ?? '-',
+        },
+        {
+          key: 'tminus',
+          content: formatTMinus(launch.tMinusDays),
+        },
+        {
+          key: 'overall',
+          content: (
+            <Lozenge appearance={colorToLozengeAppearance(launch.overall?.color)}>
+              {`${launch.overall?.scorePercent ?? 100}% (${(launch.overall?.color ?? 'green').toUpperCase()})`}
+            </Lozenge>
+          ),
+        },
+        ...board.departments.map((dept) => {
+          const deptSummary = deptMap.get(dept);
+          return {
+            key: `dept-${dept}`,
+            content: deptSummary ? (
+              <Lozenge appearance={colorToLozengeAppearance(deptSummary.color)}>
+                {`${deptSummary.scorePercent}%`}
+              </Lozenge>
+            ) : (
+              <Text>-</Text>
+            ),
+          };
+        }),
+        {
+          key: 'actions',
+          content: (
+            <Button onClick={() => loadLaunchDetail(launch.launchId)}>
+              Open
+            </Button>
+          ),
+        },
+      ],
+    };
+  });
+
   return (
     <Stack space="space.200">
       <Heading as="h1">Launch Control</Heading>
       <Text>Release readiness and Go-To-Market workspace.</Text>
 
-      <Heading as="h2">Release Radar</Heading>
-      <Button
-        appearance="primary"
-        isDisabled={radarBusy}
-        onClick={handleCheckNow}
+      <Tabs
+        id="launch-control-tabs"
+        selected={selectedTab}
+        onChange={(index) => setSelectedTab(index)}
       >
-        Check now
-      </Button>
-      {launches.length === 0 ? (
-        <Text>No launches discovered yet. Save watched projects and click Check now.</Text>
-      ) : (
-        <Stack space="space.100">
-          {launches.map((launch) => (
-            <Stack key={launch.launchId} space="space.050">
-              <Text>
-                {`${launch.name ?? launch.versionId} | ${launch.projectKey ?? '-'} | ${launch.status} | ${launch.releaseDate ?? 'No date'} | ${formatTMinus(launch.tMinusDays)}`}
-              </Text>
-              <ButtonGroup>
-                <Button
-                  isDisabled={impactBusy}
-                  onClick={() => handleScanImpact(launch.launchId)}
-                >
-                  Scan Impact
-                </Button>
-                <Button
-                  isDisabled={impactBusy}
-                  onClick={() => handleViewImpact(launch.launchId)}
-                >
-                  View Impact
-                </Button>
-                <Button
-                  isDisabled={readinessBusy}
-                  onClick={() => handleViewReadiness(launch.launchId)}
-                >
-                  View Readiness
-                </Button>
-              </ButtonGroup>
-            </Stack>
-          ))}
-        </Stack>
-      )}
-      {radarStatus && (
-        <CodeBlock
-          language="json"
-          text={JSON.stringify(radarStatus, null, 2)}
-        />
-      )}
+        <TabList>
+          <Tab>Readiness Board</Tab>
+          <Tab>Launch Detail</Tab>
+          <Tab>Settings</Tab>
+          <Tab>E0 Spike</Tab>
+        </TabList>
 
-      <Heading as="h2">Impact Classification</Heading>
-      {!selectedLaunchId ? (
-        <Text>Select a launch and click Scan Impact or View Impact to inspect affected issues.</Text>
-      ) : (
-        <Stack space="space.100">
-          <Text>{`Launch: ${selectedLaunchId}`}</Text>
-          {impactItems.length === 0 ? (
-            <Text>No impact items recorded for this launch.</Text>
-          ) : (
-            impactItems.map((item) => (
-              <Stack key={item.issueKey} space="space.050">
+        <TabPanel>
+          <Stack space="space.200">
+            <Inline space="space.100" alignBlock="center">
+              <Button
+                appearance="primary"
+                isDisabled={radarBusy || boardLoading}
+                onClick={handleCheckNow}
+              >
+                Check now
+              </Button>
+              <Button
+                isDisabled={boardLoading || radarBusy}
+                onClick={refreshBoard}
+              >
+                Refresh
+              </Button>
+            </Inline>
+
+            {boardError && (
+              <SectionMessage
+                appearance="error"
+                title="Failed to load readiness board"
+              >
+                <Text>{boardError}</Text>
+              </SectionMessage>
+            )}
+
+            {boardLoading ? (
+              <Inline space="space.100" alignBlock="center">
+                <Spinner label="Loading readiness board..." />
+                <Text>Loading readiness board...</Text>
+              </Inline>
+            ) : board.launches.length === 0 ? (
+              <SectionMessage
+                appearance="information"
+                title="No launches tracked yet"
+              >
                 <Text>
-                  {`${item.issueKey} | ${item.customerFacing ? 'Customer-facing' : 'Internal'} | depts: ${item.departments?.length ? item.departments.join(', ') : 'none'} | source: ${item.source}`}
+                  Save watched projects in Settings and click Check now to discover upcoming releases.
                 </Text>
-                <Button
-                  isDisabled={impactBusy}
-                  onClick={() => handleToggleCustomerFacing(item)}
-                >
-                  {item.customerFacing ? 'Mark Internal' : 'Mark Customer-Facing'}
-                </Button>
-              </Stack>
-            ))
-          )}
-        </Stack>
-      )}
-      {impactStatus && (
-        <CodeBlock
-          language="json"
-          text={JSON.stringify(impactStatus, null, 2)}
-        />
-      )}
+              </SectionMessage>
+            ) : (
+              <DynamicTable head={boardHead} rows={boardRows} />
+            )}
 
-      <Heading as="h2">Readiness</Heading>
-      {!readiness ? (
-        <Text>Select a launch and click View Readiness to inspect readiness scores.</Text>
-      ) : (
-        <Stack space="space.100">
-          <Text>
-            {`Launch: ${readiness.launch?.name ?? readiness.launch?.launchId} | Overall: ${readiness.overall.scorePercent}% (${readiness.overall.done}/${readiness.overall.required}) | Status: ${readiness.overall.color.toUpperCase()} | ${formatTMinus(readiness.overall.tMinusDays)}`}
-          </Text>
-          <ButtonGroup>
-            <Button
-              appearance="primary"
-              isDisabled={readinessBusy}
-              onClick={() =>
-                handleReadinessAction(
-                  READINESS_RESOLVERS.createGtmTasks,
-                  readiness.launch?.launchId ?? selectedLaunchId
-                )
-              }
-            >
-              Create GTM Tasks
-            </Button>
-            <Button
-              isDisabled={readinessBusy}
-              onClick={() =>
-                handleReadinessAction(
-                  READINESS_RESOLVERS.syncGtmTasks,
-                  readiness.launch?.launchId ?? selectedLaunchId
-                )
-              }
-            >
-              Sync GTM Statuses
-            </Button>
-          </ButtonGroup>
-          {readiness.byDepartment.length === 0 ? (
-            <Text>No customer-facing departments affected yet. Run Scan Impact first.</Text>
-          ) : (
-            readiness.byDepartment.map((dept) => (
-              <Stack key={dept.department} space="space.050">
+            {radarStatus && (
+              <CodeBlock
+                language="json"
+                text={JSON.stringify(radarStatus, null, 2)}
+              />
+            )}
+          </Stack>
+        </TabPanel>
+
+        <TabPanel>
+          <Stack space="space.200">
+            {!selectedLaunchId ? (
+              <SectionMessage
+                appearance="information"
+                title="No launch selected"
+              >
                 <Text>
-                  {`${dept.department}: ${dept.scorePercent}% (${dept.done}/${dept.required}) | ${dept.color.toUpperCase()}`}
+                  Select a launch from the Readiness Board and click Open to inspect impact and readiness.
                 </Text>
-                {dept.items.map((item) => (
-                  <Text key={`${item.department}:${item.taskType}`}>
-                    {`- ${item.taskType} [${item.status}]${item.gtmIssueKey ? ` (${item.gtmIssueKey})` : ''}`}
-                  </Text>
-                ))}
+              </SectionMessage>
+            ) : (
+              <Stack space="space.200">
+                <Inline space="space.100" alignBlock="center">
+                  <Heading as="h2">
+                    {readiness?.launch?.name ?? selectedLaunchId}
+                  </Heading>
+                  {readiness?.overall && (
+                    <Lozenge
+                      appearance={colorToLozengeAppearance(
+                        readiness.overall.color
+                      )}
+                    >
+                      {`${readiness.overall.scorePercent}% (${formatTMinus(readiness.overall.tMinusDays)})`}
+                    </Lozenge>
+                  )}
+                </Inline>
+
+                <ButtonGroup>
+                  <Button
+                    isDisabled={impactBusy}
+                    onClick={() => handleScanImpact(selectedLaunchId)}
+                  >
+                    Scan Impact
+                  </Button>
+                  <Button
+                    appearance="primary"
+                    isDisabled={readinessBusy}
+                    onClick={() =>
+                      handleReadinessAction(
+                        READINESS_RESOLVERS.createGtmTasks,
+                        selectedLaunchId
+                      )
+                    }
+                  >
+                    Create GTM Tasks
+                  </Button>
+                  <Button
+                    isDisabled={readinessBusy}
+                    onClick={() =>
+                      handleReadinessAction(
+                        READINESS_RESOLVERS.syncGtmTasks,
+                        selectedLaunchId
+                      )
+                    }
+                  >
+                    Sync GTM Statuses
+                  </Button>
+                </ButtonGroup>
+
+                <Heading as="h3">Impact Items</Heading>
+                {impactError && (
+                  <SectionMessage appearance="error" title="Impact error">
+                    <Text>{impactError}</Text>
+                  </SectionMessage>
+                )}
+                {impactBusy ? (
+                  <Inline space="space.100" alignBlock="center">
+                    <Spinner label="Loading impact items..." />
+                    <Text>Loading impact items...</Text>
+                  </Inline>
+                ) : impactItems.length === 0 ? (
+                  <SectionMessage
+                    appearance="information"
+                    title="No impact items recorded"
+                  >
+                    <Text>
+                      Click Scan Impact to classify issues in this release.
+                    </Text>
+                  </SectionMessage>
+                ) : (
+                  <Stack space="space.100">
+                    {impactItems.map((item) => (
+                      <Inline
+                        key={item.issueKey}
+                        space="space.100"
+                        alignBlock="center"
+                      >
+                        <Text>{item.issueKey}</Text>
+                        <Lozenge
+                          appearance={
+                            item.customerFacing ? 'success' : 'default'
+                          }
+                        >
+                          {item.customerFacing ? 'Customer-facing' : 'Internal'}
+                        </Lozenge>
+                        <Text>
+                          {`depts: ${item.departments?.length ? item.departments.join(', ') : 'none'} (${item.source})`}
+                        </Text>
+                        <Button
+                          isDisabled={impactBusy}
+                          onClick={() => handleToggleCustomerFacing(item)}
+                        >
+                          {item.customerFacing
+                            ? 'Mark Internal'
+                            : 'Mark Customer-Facing'}
+                        </Button>
+                      </Inline>
+                    ))}
+                  </Stack>
+                )}
+
+                <Heading as="h3">Readiness Breakdown</Heading>
+                {readinessError && (
+                  <SectionMessage appearance="error" title="Readiness error">
+                    <Text>{readinessError}</Text>
+                  </SectionMessage>
+                )}
+                {readinessBusy ? (
+                  <Inline space="space.100" alignBlock="center">
+                    <Spinner label="Loading readiness..." />
+                    <Text>Loading readiness...</Text>
+                  </Inline>
+                ) : !readiness || readiness.byDepartment.length === 0 ? (
+                  <SectionMessage
+                    appearance="information"
+                    title="No customer-facing departments affected"
+                  >
+                    <Text>
+                      Mark at least one issue as customer-facing or run Scan Impact first.
+                    </Text>
+                  </SectionMessage>
+                ) : (
+                  <Stack space="space.150">
+                    {readiness.byDepartment.map((dept) => (
+                      <Stack key={dept.department} space="space.050">
+                        <Inline space="space.100" alignBlock="center">
+                          <Text>{dept.department}</Text>
+                          <Lozenge
+                            appearance={colorToLozengeAppearance(dept.color)}
+                          >
+                            {`${dept.scorePercent}% (${dept.done}/${dept.required})`}
+                          </Lozenge>
+                        </Inline>
+                        {dept.items.map((item) => (
+                          <Text key={`${item.department}:${item.taskType}`}>
+                            {`- ${item.taskType} [${item.status}]${item.gtmIssueKey ? ` (${item.gtmIssueKey})` : ''}`}
+                          </Text>
+                        ))}
+                      </Stack>
+                    ))}
+                  </Stack>
+                )}
+
+                {readinessStatus && (
+                  <CodeBlock
+                    language="json"
+                    text={JSON.stringify(readinessStatus, null, 2)}
+                  />
+                )}
               </Stack>
-            ))
-          )}
-        </Stack>
-      )}
-      {readinessStatus && (
-        <CodeBlock
-          language="json"
-          text={JSON.stringify(readinessStatus, null, 2)}
-        />
-      )}
+            )}
+          </Stack>
+        </TabPanel>
 
-      <Heading as="h2">Settings</Heading>
-      <Label labelFor="watchedProjects">Watched Projects (comma-separated)</Label>
-      <Textfield
-        id="watchedProjects"
-        name="watchedProjects"
-        value={watchedProjectsInput}
-        onChange={(e) => setWatchedProjectsInput(e.target.value)}
-        placeholder="e.g. APP, CORE"
-      />
-      <Label labelFor="gtmProjectKey">GTM Project Key</Label>
-      <Textfield
-        id="gtmProjectKey"
-        name="gtmProjectKey"
-        value={gtmProjectKey}
-        onChange={(e) => setGtmProjectKey(e.target.value)}
-        placeholder="GTM"
-      />
-      <Label labelFor="departments">Departments (comma-separated)</Label>
-      <Textfield
-        id="departments"
-        name="departments"
-        value={departmentsInput}
-        onChange={(e) => setDepartmentsInput(e.target.value)}
-        placeholder="support, sales, marketing, docs, legal"
-      />
-      <Label labelFor="lookaheadDays">Lookahead Days</Label>
-      <Textfield
-        id="lookaheadDays"
-        name="lookaheadDays"
-        value={lookaheadDays}
-        onChange={(e) => setLookaheadDays(e.target.value)}
-        placeholder="14"
-      />
-      <Label labelFor="redDays">Red Threshold (days)</Label>
-      <Textfield
-        id="redDays"
-        name="redDays"
-        value={redDays}
-        onChange={(e) => setRedDays(e.target.value)}
-        placeholder="3"
-      />
-      <Label labelFor="yellowDays">Yellow Threshold (days)</Label>
-      <Textfield
-        id="yellowDays"
-        name="yellowDays"
-        value={yellowDays}
-        onChange={(e) => setYellowDays(e.target.value)}
-        placeholder="7"
-      />
-      <Button
-        appearance="primary"
-        isDisabled={settingsBusy}
-        onClick={handleSaveSettings}
-      >
-        Save Settings
-      </Button>
-      {settingsStatus && (
-        <CodeBlock
-          language="json"
-          text={JSON.stringify(settingsStatus, null, 2)}
-        />
-      )}
+        <TabPanel>
+          <Stack space="space.150">
+            <Heading as="h2">Settings</Heading>
+            {settingsError && (
+              <SectionMessage appearance="error" title="Settings error">
+                <Text>{settingsError}</Text>
+              </SectionMessage>
+            )}
+            {settingsSaved && (
+              <SectionMessage appearance="success" title="Settings saved">
+                <Text>Launch Control settings were updated.</Text>
+              </SectionMessage>
+            )}
+            <Label labelFor="watchedProjects">
+              Watched Projects (comma-separated)
+            </Label>
+            <Textfield
+              id="watchedProjects"
+              name="watchedProjects"
+              value={watchedProjectsInput}
+              onChange={(e) => setWatchedProjectsInput(e.target.value)}
+              placeholder="e.g. APP, CORE"
+            />
+            <Label labelFor="gtmProjectKey">GTM Project Key</Label>
+            <Textfield
+              id="gtmProjectKey"
+              name="gtmProjectKey"
+              value={gtmProjectKey}
+              onChange={(e) => setGtmProjectKey(e.target.value)}
+              placeholder="GTM"
+            />
+            <Label labelFor="departments">Departments (comma-separated)</Label>
+            <Textfield
+              id="departments"
+              name="departments"
+              value={departmentsInput}
+              onChange={(e) => setDepartmentsInput(e.target.value)}
+              placeholder="support, sales, marketing, docs, legal"
+            />
+            <Label labelFor="lookaheadDays">Lookahead Days</Label>
+            <Textfield
+              id="lookaheadDays"
+              name="lookaheadDays"
+              value={lookaheadDays}
+              onChange={(e) => setLookaheadDays(e.target.value)}
+              placeholder="14"
+            />
+            <Label labelFor="redDays">Red Threshold (days)</Label>
+            <Textfield
+              id="redDays"
+              name="redDays"
+              value={redDays}
+              onChange={(e) => setRedDays(e.target.value)}
+              placeholder="3"
+            />
+            <Label labelFor="yellowDays">Yellow Threshold (days)</Label>
+            <Textfield
+              id="yellowDays"
+              name="yellowDays"
+              value={yellowDays}
+              onChange={(e) => setYellowDays(e.target.value)}
+              placeholder="7"
+            />
+            <Inline space="space.100" alignBlock="center">
+              <Button
+                appearance="primary"
+                isDisabled={settingsBusy}
+                onClick={handleSaveSettings}
+              >
+                Save Settings
+              </Button>
+              {settingsBusy && <Spinner label="Saving settings..." />}
+            </Inline>
+          </Stack>
+        </TabPanel>
 
-      <Heading as="h2">E0 Spike Runner</Heading>
-      <ButtonGroup>
-        <Button
-          appearance="primary"
-          isDisabled={busy}
-          onClick={() => runSpike(SPIKE_RESOLVERS.runGtmSpike, {})}
-        >
-          Run GTM Spike
-        </Button>
-        <Button
-          isDisabled={busy}
-          onClick={() => runSpike(SPIKE_RESOLVERS.getVersionSpikeLog, {})}
-        >
-          Get Version Trigger Log
-        </Button>
-        <Button
-          isDisabled={busy}
-          onClick={() => runSpike(SPIKE_RESOLVERS.runConfluenceSpike, {})}
-        >
-          Run Confluence 401 Spike
-        </Button>
-        <Button
-          isDisabled={busy}
-          onClick={() =>
-            runSpike(SPIKE_RESOLVERS.runJsmSpike, { issueKey: jsmIssueKey })
-          }
-        >
-          Run JSM Spike
-        </Button>
-      </ButtonGroup>
-      <Textfield
-        name="jsmIssueKey"
-        value={jsmIssueKey}
-        onChange={(e) => setJsmIssueKey(e.target.value)}
-        placeholder="Issue key for JSM spike (e.g. GTM-1)"
-      />
-      {result && (
-        <CodeBlock
-          language="json"
-          text={JSON.stringify(result, null, 2)}
-        />
-      )}
+        <TabPanel>
+          <Stack space="space.150">
+            <Heading as="h2">E0 Spike Runner</Heading>
+            <ButtonGroup>
+              <Button
+                appearance="primary"
+                isDisabled={busy}
+                onClick={() => runSpike(SPIKE_RESOLVERS.runGtmSpike, {})}
+              >
+                Run GTM Spike
+              </Button>
+              <Button
+                isDisabled={busy}
+                onClick={() => runSpike(SPIKE_RESOLVERS.getVersionSpikeLog, {})}
+              >
+                Get Version Trigger Log
+              </Button>
+              <Button
+                isDisabled={busy}
+                onClick={() => runSpike(SPIKE_RESOLVERS.runConfluenceSpike, {})}
+              >
+                Run Confluence 401 Spike
+              </Button>
+              <Button
+                isDisabled={busy}
+                onClick={() =>
+                  runSpike(SPIKE_RESOLVERS.runJsmSpike, { issueKey: jsmIssueKey })
+                }
+              >
+                Run JSM Spike
+              </Button>
+            </ButtonGroup>
+            <Textfield
+              name="jsmIssueKey"
+              value={jsmIssueKey}
+              onChange={(e) => setJsmIssueKey(e.target.value)}
+              placeholder="Issue key for JSM spike (e.g. GTM-1)"
+            />
+            {result && (
+              <CodeBlock
+                language="json"
+                text={JSON.stringify(result, null, 2)}
+              />
+            )}
+          </Stack>
+        </TabPanel>
+      </Tabs>
     </Stack>
   );
 }

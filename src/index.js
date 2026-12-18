@@ -8,6 +8,8 @@ import { requireNonEmptyString } from './storage/validation.js';
 import { computeTMinusDays, scanWatchedProjects } from './radar/scanner.js';
 import { scanLaunchImpact, setImpactOverride } from './radar/impact.js';
 import { getLaunchReadiness } from './readiness/score.js';
+import { getReadinessBoard } from './readiness/board.js';
+import { getIssueLaunchContext } from './readiness/issue-context.js';
 import { createMissingGtmTasks, syncGtmTaskStatuses } from './readiness/tasks.js';
 import { createGtmSpikeTask, getVersionSpikeLog } from './spike/jira-spike.js';
 import { checkConfluenceAccess } from './spike/confluence-spike.js';
@@ -31,6 +33,11 @@ export const resolverHandler = makeResolver({
   getLaunchReadiness: async ({ payload }) => {
     const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
     return getLaunchReadiness(launchId);
+  },
+  getReadinessBoard: async () => getReadinessBoard(),
+  getIssueLaunchContext: async ({ payload, context }) => {
+    const issueKey = payload?.issueKey ?? context?.extension?.issue?.key;
+    return getIssueLaunchContext(issueKey);
   },
   createGtmTasks: async ({ payload }) => {
     const launchId = requireNonEmptyString(payload?.launchId, 'launchId');

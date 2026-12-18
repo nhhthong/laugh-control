@@ -12,3 +12,4 @@ N-6 | 2026-12-18 | note | e1-foundation,convention | ASK: Cut e1-foundation into
 N-7 | 2026-12-18 | note | e2-radar-impact,convention | ASK: Cut e2-radar-impact into 2 vertical slices (#12 Release Radar F1, #13 Impact Classification F2/D-1) -> accepted under empowerment mode
 N-8 | 2026-12-18 | note | e3-readiness-tasks,convention | ASK: Cut e3-readiness-tasks into 2 vertical slices (#16 Readiness Score F3, #17 Idempotent GTM Tasks F4) -> accepted under empowerment mode
 N-9 | 2026-12-18 | note | e4-ui,convention | ASK: Cut e4-ui into 2 vertical slices (#20 Global Readiness Board & Launch Detail, #21 jira:issuePanel) -> accepted under empowerment mode
+N-10 | 2026-12-18 | note | T-12,forge,gotcha | jira:issuePanel requires `icon` in manifest.yml (forge lint MANIFEST_INVALID_RULE).
