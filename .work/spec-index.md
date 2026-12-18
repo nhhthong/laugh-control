@@ -35,7 +35,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - e0-spike: R0.1, R0.2, R0.4, R0.5, R0.6, R0.7. done (#1). #2 scaffold, #3 Jira/GTM spike, #4 Confluence 401 spike, #5 JSM spike.
 - e1-foundation: R1.4. done (#7). #8 Settings + @forge/kvs, #9 domain repositories.
 - e2-radar-impact: R1.1, R1.2, R1.3. done (#11). #12 Release Radar F1, #13 Impact Classification F2/D-1.
-- e3-readiness-tasks: R2.1, R2.2. cut (#15). #16, #17.
+- e3-readiness-tasks: R2.1, R2.2. done (#15). #16 Readiness Score F3, #17 Idempotent GTM Tasks F4.
 - e4-ui: R2.3. not cut.
 - e5-assets: R3.1, R3.2. not cut (F7 dropped per D-4).
 - e6-rovo-agent: R4.1, R4.2. not cut.

@@ -34,6 +34,12 @@ export const IMPACT_RESOLVERS = {
   setImpactOverride: 'setImpactOverride',
 };
 
+export const READINESS_RESOLVERS = {
+  getLaunchReadiness: 'getLaunchReadiness',
+  createGtmTasks: 'createGtmTasks',
+  syncGtmTasks: 'syncGtmTasks',
+};
+
 function formatTMinus(tMinusDays) {
   if (typeof tMinusDays !== 'number' || !Number.isFinite(tMinusDays)) {
     return 'N/A';
@@ -68,6 +74,10 @@ function App() {
   const [impactItems, setImpactItems] = useState([]);
   const [impactBusy, setImpactBusy] = useState(false);
   const [impactStatus, setImpactStatus] = useState(null);
+
+  const [readiness, setReadiness] = useState(null);
+  const [readinessBusy, setReadinessBusy] = useState(false);
+  const [readinessStatus, setReadinessStatus] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -178,6 +188,43 @@ function App() {
     }
   }
 
+  async function handleViewReadiness(launchId) {
+    setSelectedLaunchId(launchId);
+    setReadinessBusy(true);
+    setReadinessStatus(null);
+    try {
+      const summary = await invoke(READINESS_RESOLVERS.getLaunchReadiness, {
+        launchId,
+      });
+      setReadiness(summary ?? null);
+    } catch (err) {
+      setReadiness(null);
+      setReadinessStatus({ error: err?.message || String(err) });
+    } finally {
+      setReadinessBusy(false);
+    }
+  }
+
+  async function handleReadinessAction(resolverName, launchId) {
+    if (!launchId) {
+      return;
+    }
+    setReadinessBusy(true);
+    setReadinessStatus(null);
+    try {
+      const actionResult = await invoke(resolverName, { launchId });
+      const summary = await invoke(READINESS_RESOLVERS.getLaunchReadiness, {
+        launchId,
+      });
+      setReadiness(summary ?? null);
+      setReadinessStatus(actionResult);
+    } catch (err) {
+      setReadinessStatus({ error: err?.message || String(err) });
+    } finally {
+      setReadinessBusy(false);
+    }
+  }
+
   async function handleToggleCustomerFacing(item) {
     setImpactBusy(true);
     setImpactStatus(null);
@@ -280,6 +327,12 @@ function App() {
                 >
                   View Impact
                 </Button>
+                <Button
+                  isDisabled={readinessBusy}
+                  onClick={() => handleViewReadiness(launch.launchId)}
+                >
+                  View Readiness
+                </Button>
               </ButtonGroup>
             </Stack>
           ))}
@@ -321,6 +374,64 @@ function App() {
         <CodeBlock
           language="json"
           text={JSON.stringify(impactStatus, null, 2)}
+        />
+      )}
+
+      <Heading as="h2">Readiness</Heading>
+      {!readiness ? (
+        <Text>Select a launch and click View Readiness to inspect readiness scores.</Text>
+      ) : (
+        <Stack space="space.100">
+          <Text>
+            {`Launch: ${readiness.launch?.name ?? readiness.launch?.launchId} | Overall: ${readiness.overall.scorePercent}% (${readiness.overall.done}/${readiness.overall.required}) | Status: ${readiness.overall.color.toUpperCase()} | ${formatTMinus(readiness.overall.tMinusDays)}`}
+          </Text>
+          <ButtonGroup>
+            <Button
+              appearance="primary"
+              isDisabled={readinessBusy}
+              onClick={() =>
+                handleReadinessAction(
+                  READINESS_RESOLVERS.createGtmTasks,
+                  readiness.launch?.launchId ?? selectedLaunchId
+                )
+              }
+            >
+              Create GTM Tasks
+            </Button>
+            <Button
+              isDisabled={readinessBusy}
+              onClick={() =>
+                handleReadinessAction(
+                  READINESS_RESOLVERS.syncGtmTasks,
+                  readiness.launch?.launchId ?? selectedLaunchId
+                )
+              }
+            >
+              Sync GTM Statuses
+            </Button>
+          </ButtonGroup>
+          {readiness.byDepartment.length === 0 ? (
+            <Text>No customer-facing departments affected yet. Run Scan Impact first.</Text>
+          ) : (
+            readiness.byDepartment.map((dept) => (
+              <Stack key={dept.department} space="space.050">
+                <Text>
+                  {`${dept.department}: ${dept.scorePercent}% (${dept.done}/${dept.required}) | ${dept.color.toUpperCase()}`}
+                </Text>
+                {dept.items.map((item) => (
+                  <Text key={`${item.department}:${item.taskType}`}>
+                    {`- ${item.taskType} [${item.status}]${item.gtmIssueKey ? ` (${item.gtmIssueKey})` : ''}`}
+                  </Text>
+                ))}
+              </Stack>
+            ))
+          )}
+        </Stack>
+      )}
+      {readinessStatus && (
+        <CodeBlock
+          language="json"
+          text={JSON.stringify(readinessStatus, null, 2)}
         />
       )}
 
