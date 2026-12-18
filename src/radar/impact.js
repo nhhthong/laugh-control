@@ -230,24 +230,37 @@ export async function scanLaunchImpact({
 
   const settings = await getSettings(kvsImpl);
   const client = requestJira ?? ((path, init) => asApp().requestJira(path, init));
-  const jql = `project = "${launch.projectKey}" AND fixVersion = ${launch.versionId}`;
+  const safeProject = String(launch.projectKey).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const safeVersion = String(launch.versionId).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const jql = `project = "${safeProject}" AND fixVersion = "${safeVersion}"`;
 
-  const response = await client(
-    route`/rest/api/3/search/jql?jql=${jql}&fields=summary,issuetype,labels,components,description`,
-    {
+  const issues = [];
+  let nextPageToken = null;
+  for (let page = 0; page < 20; page += 1) {
+    const searchRoute = nextPageToken
+      ? route`/rest/api/3/search/jql?jql=${jql}&fields=summary,issuetype,labels,components,description&nextPageToken=${nextPageToken}`
+      : route`/rest/api/3/search/jql?jql=${jql}&fields=summary,issuetype,labels,components,description`;
+
+    const response = await client(searchRoute, {
       headers: { Accept: 'application/json' },
+    });
+
+    if (!response?.ok) {
+      const body = await readResponseBody(response);
+      throw new Error(
+        `Jira search failed (${response?.status ?? 0}): ${body || 'Unknown error'}`
+      );
     }
-  );
 
-  if (!response?.ok) {
-    const body = await readResponseBody(response);
-    throw new Error(
-      `Jira search failed (${response?.status ?? 0}): ${body || 'Unknown error'}`
-    );
+    const data = await response.json();
+    if (Array.isArray(data?.issues)) {
+      issues.push(...data.issues);
+    }
+    if (!data?.nextPageToken || data?.isLast === true) {
+      break;
+    }
+    nextPageToken = data.nextPageToken;
   }
-
-  const data = await response.json();
-  const issues = Array.isArray(data?.issues) ? data.issues : [];
 
   const existingItems = await listImpactItems(launchId, kvsImpl);
   const manualByIssueKey = new Map(
