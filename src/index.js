@@ -1,7 +1,12 @@
 import { makeResolver } from '@forge/resolver';
 import { kvs } from '@forge/kvs';
 import { handleVersionEvent } from './triggers/version.js';
-import { handleGetLaunchStatus } from './rovo/actions.js';
+import {
+  handleCreateMissingGtmTasks,
+  handleGetLaunchStatus,
+  handleListMissingReadiness,
+  handleSaveAssetDraft,
+} from './rovo/actions.js';
 import { getSettings, saveSettings } from './storage/settings.js';
 import {
   listAssets,
@@ -107,4 +112,16 @@ export async function dailyScan() {
 
 export async function getLaunchStatus(payload) {
   return handleGetLaunchStatus(payload);
+}
+
+export async function listMissingReadiness(payload) {
+  return handleListMissingReadiness(payload);
+}
+
+export async function createMissingGtmTasksAction(payload) {
+  return handleCreateMissingGtmTasks(payload);
+}
+
+export async function saveAssetDraft(payload) {
+  return handleSaveAssetDraft(payload);
 }
