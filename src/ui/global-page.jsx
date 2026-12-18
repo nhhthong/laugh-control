@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Button,
   ButtonGroup,
   CodeBlock,
   Heading,
+  Label,
   Stack,
   Text,
   Textfield,
@@ -17,10 +18,98 @@ export const SPIKE_RESOLVERS = {
   runJsmSpike: 'runJsmSpike',
 };
 
+export const SETTINGS_RESOLVERS = {
+  getSettings: 'getSettings',
+  saveSettings: 'saveSettings',
+};
+
 function App() {
   const [jsmIssueKey, setJsmIssueKey] = useState('GTM-1');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+
+  const [watchedProjectsInput, setWatchedProjectsInput] = useState('');
+  const [gtmProjectKey, setGtmProjectKey] = useState('GTM');
+  const [departmentsInput, setDepartmentsInput] = useState(
+    'support, sales, marketing, docs, legal'
+  );
+  const [lookaheadDays, setLookaheadDays] = useState('14');
+  const [redDays, setRedDays] = useState('3');
+  const [yellowDays, setYellowDays] = useState('7');
+  const [settingsBusy, setSettingsBusy] = useState(false);
+  const [settingsStatus, setSettingsStatus] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    async function loadSettings() {
+      setSettingsBusy(true);
+      try {
+        const settings = await invoke(SETTINGS_RESOLVERS.getSettings);
+        if (!active || !settings) {
+          return;
+        }
+        setWatchedProjectsInput(
+          Array.isArray(settings.watchedProjects)
+            ? settings.watchedProjects.join(', ')
+            : ''
+        );
+        setGtmProjectKey(settings.gtmProjectKey ?? 'GTM');
+        setDepartmentsInput(
+          Array.isArray(settings.departments)
+            ? settings.departments.join(', ')
+            : 'support, sales, marketing, docs, legal'
+        );
+        setLookaheadDays(String(settings.lookaheadDays ?? 14));
+        setRedDays(String(settings.thresholds?.redDays ?? 3));
+        setYellowDays(String(settings.thresholds?.yellowDays ?? 7));
+      } catch (err) {
+        if (active) {
+          setSettingsStatus({ error: err?.message || String(err) });
+        }
+      } finally {
+        if (active) {
+          setSettingsBusy(false);
+        }
+      }
+    }
+    loadSettings();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSaveSettings() {
+    setSettingsBusy(true);
+    setSettingsStatus(null);
+    try {
+      const parseCsv = (raw) =>
+        raw
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      const saved = await invoke(SETTINGS_RESOLVERS.saveSettings, {
+        watchedProjects: parseCsv(watchedProjectsInput),
+        gtmProjectKey: gtmProjectKey.trim(),
+        departments: parseCsv(departmentsInput),
+        lookaheadDays: Number(lookaheadDays),
+        thresholds: {
+          redDays: Number(redDays),
+          yellowDays: Number(yellowDays),
+        },
+      });
+      setWatchedProjectsInput(saved.watchedProjects.join(', '));
+      setGtmProjectKey(saved.gtmProjectKey);
+      setDepartmentsInput(saved.departments.join(', '));
+      setLookaheadDays(String(saved.lookaheadDays));
+      setRedDays(String(saved.thresholds.redDays));
+      setYellowDays(String(saved.thresholds.yellowDays));
+      setSettingsStatus({ saved });
+    } catch (err) {
+      setSettingsStatus({ error: err?.message || String(err) });
+    } finally {
+      setSettingsBusy(false);
+    }
+  }
 
   async function runSpike(name, payload) {
     setBusy(true);
@@ -38,6 +127,70 @@ function App() {
     <Stack space="space.200">
       <Heading as="h1">Launch Control</Heading>
       <Text>Release readiness and Go-To-Market workspace.</Text>
+
+      <Heading as="h2">Settings</Heading>
+      <Label labelFor="watchedProjects">Watched Projects (comma-separated)</Label>
+      <Textfield
+        id="watchedProjects"
+        name="watchedProjects"
+        value={watchedProjectsInput}
+        onChange={(e) => setWatchedProjectsInput(e.target.value)}
+        placeholder="e.g. APP, CORE"
+      />
+      <Label labelFor="gtmProjectKey">GTM Project Key</Label>
+      <Textfield
+        id="gtmProjectKey"
+        name="gtmProjectKey"
+        value={gtmProjectKey}
+        onChange={(e) => setGtmProjectKey(e.target.value)}
+        placeholder="GTM"
+      />
+      <Label labelFor="departments">Departments (comma-separated)</Label>
+      <Textfield
+        id="departments"
+        name="departments"
+        value={departmentsInput}
+        onChange={(e) => setDepartmentsInput(e.target.value)}
+        placeholder="support, sales, marketing, docs, legal"
+      />
+      <Label labelFor="lookaheadDays">Lookahead Days</Label>
+      <Textfield
+        id="lookaheadDays"
+        name="lookaheadDays"
+        value={lookaheadDays}
+        onChange={(e) => setLookaheadDays(e.target.value)}
+        placeholder="14"
+      />
+      <Label labelFor="redDays">Red Threshold (days)</Label>
+      <Textfield
+        id="redDays"
+        name="redDays"
+        value={redDays}
+        onChange={(e) => setRedDays(e.target.value)}
+        placeholder="3"
+      />
+      <Label labelFor="yellowDays">Yellow Threshold (days)</Label>
+      <Textfield
+        id="yellowDays"
+        name="yellowDays"
+        value={yellowDays}
+        onChange={(e) => setYellowDays(e.target.value)}
+        placeholder="7"
+      />
+      <Button
+        appearance="primary"
+        isDisabled={settingsBusy}
+        onClick={handleSaveSettings}
+      >
+        Save Settings
+      </Button>
+      {settingsStatus && (
+        <CodeBlock
+          language="json"
+          text={JSON.stringify(settingsStatus, null, 2)}
+        />
+      )}
+
       <Heading as="h2">E0 Spike Runner</Heading>
       <ButtonGroup>
         <Button

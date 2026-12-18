@@ -1,4 +1,5 @@
-import { asApp, route, storage } from '@forge/api';
+import { asApp, route } from '@forge/api';
+import { kvs } from '@forge/kvs';
 import { extractProjectKey } from './http-helpers.js';
 
 export const VERSION_SPIKE_LOG_KEY = 'spike:version-events';
@@ -94,7 +95,7 @@ export async function createGtmSpikeTask({
  * @param {Record<string, any>} event
  * @param {{ get: (key: string) => Promise<any>, set: (key: string, value: any) => Promise<void> }} [storageImpl]
  */
-export async function recordVersionSpikeEvent(event, storageImpl = storage) {
+export async function recordVersionSpikeEvent(event, storageImpl = kvs) {
   const entry = {
     eventType: event?.eventType ?? null,
     versionId: event?.version?.id ?? event?.versionId ?? null,
@@ -118,7 +119,7 @@ export async function recordVersionSpikeEvent(event, storageImpl = storage) {
  * @param {{ get: (key: string) => Promise<any> }} [storageImpl]
  * @returns {Promise<Array<Record<string, any>>>}
  */
-export async function getVersionSpikeLog(storageImpl = storage) {
+export async function getVersionSpikeLog(storageImpl = kvs) {
   const entries = await storageImpl.get(VERSION_SPIKE_LOG_KEY);
   return Array.isArray(entries) ? entries : [];
 }
