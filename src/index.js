@@ -3,8 +3,9 @@ import { kvs } from '@forge/kvs';
 import { handleVersionEvent } from './triggers/version.js';
 import { handleGetLaunchStatus } from './rovo/actions.js';
 import { getSettings, saveSettings } from './storage/settings.js';
-import { listLaunches } from './storage/entities.js';
+import { listImpactItems, listLaunches } from './storage/entities.js';
 import { computeTMinusDays, scanWatchedProjects } from './radar/scanner.js';
+import { scanLaunchImpact, setImpactOverride } from './radar/impact.js';
 import { createGtmSpikeTask, getVersionSpikeLog } from './spike/jira-spike.js';
 import { checkConfluenceAccess } from './spike/confluence-spike.js';
 import { lookupLinkedJsmRequests } from './spike/jsm-spike.js';
@@ -21,6 +22,9 @@ export const resolverHandler = makeResolver({
       tMinusDays: computeTMinusDays(launch.releaseDate),
     }));
   },
+  scanLaunchImpact: async ({ payload }) => scanLaunchImpact(payload ?? {}),
+  listLaunchImpact: async ({ payload }) => listImpactItems(payload?.launchId),
+  setImpactOverride: async ({ payload }) => setImpactOverride(payload ?? {}),
   runGtmSpike: async ({ payload }) => createGtmSpikeTask(payload ?? {}),
   getVersionSpikeLog: async () => getVersionSpikeLog(),
   runConfluenceSpike: async () => checkConfluenceAccess(),
