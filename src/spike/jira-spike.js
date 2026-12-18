@@ -1,4 +1,5 @@
 import { asApp, route, storage } from '@forge/api';
+import { extractProjectKey } from './http-helpers.js';
 
 export const VERSION_SPIKE_LOG_KEY = 'spike:version-events';
 const MAX_SPIKE_EVENTS = 50;
@@ -98,11 +99,7 @@ export async function recordVersionSpikeEvent(event, storageImpl = storage) {
     eventType: event?.eventType ?? null,
     versionId: event?.version?.id ?? event?.versionId ?? null,
     versionName: event?.version?.name ?? event?.versionName ?? null,
-    projectKey:
-      event?.version?.projectKey ??
-      event?.project?.key ??
-      event?.projectKey ??
-      null,
+    projectKey: extractProjectKey(event),
     selfGenerated: event?.selfGenerated === true,
     receivedAt: new Date().toISOString(),
   };

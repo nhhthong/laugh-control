@@ -1,18 +1,7 @@
 import { recordVersionSpikeEvent } from '../spike/jira-spike.js';
+import { extractProjectKey } from '../spike/http-helpers.js';
 
-/**
- * Extract the Jira project key from a version lifecycle event payload.
- * @param {Record<string, any>} event
- * @returns {string | null}
- */
-export function extractProjectKey(event) {
-  return (
-    event?.version?.projectKey ??
-    event?.project?.key ??
-    event?.projectKey ??
-    null
-  );
-}
+export { extractProjectKey };
 
 /**
  * Handle Jira version lifecycle triggers (created, updated, released).

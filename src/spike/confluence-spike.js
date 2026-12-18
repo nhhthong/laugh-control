@@ -1,4 +1,5 @@
 import api, { route } from '@forge/api';
+import { readResponseBody } from './http-helpers.js';
 
 const CONFLUENCE_SPACES_ROUTE = route`/wiki/api/v2/spaces?limit=1`;
 
@@ -63,20 +64,4 @@ export async function checkConfluenceAccess(deps = {}) {
       message: err?.message || 'Confluence unavailable.',
     };
   }
-}
-
-async function readResponseBody(response) {
-  if (!response) return '';
-  try {
-    if (typeof response.text === 'function') {
-      return (await response.text()) ?? '';
-    }
-    if (typeof response.json === 'function') {
-      const data = await response.json();
-      return data ? JSON.stringify(data) : '';
-    }
-  } catch {
-    return '';
-  }
-  return '';
 }
