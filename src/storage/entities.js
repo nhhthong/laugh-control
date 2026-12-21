@@ -54,6 +54,24 @@ function normalizeBoolean(value, fieldName, fallback) {
   return value;
 }
 
+function normalizeNonNegativeNumber(value, fieldName, fallback = 0) {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new Error(`${fieldName} must be a non-negative number`);
+  }
+  return value;
+}
+
+function normalizeDateString(value, fieldName) {
+  const date = requireNonEmptyString(value, fieldName);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error(`${fieldName} must be in YYYY-MM-DD format`);
+  }
+  return date;
+}
+
 function normalizeStringArray(value, fieldName, fallback = []) {
   if (value === undefined) {
     return [...fallback];
@@ -154,7 +172,13 @@ export async function listLaunches(kvsImpl = kvs) {
   return records.filter(Boolean);
 }
 
-const SCOPED_ENTITY_PREFIXES = ['impact', 'readiness', 'asset', 'affected-request'];
+const SCOPED_ENTITY_PREFIXES = [
+  'impact',
+  'readiness',
+  'asset',
+  'affected-request',
+  'pulse-snapshot',
+];
 
 /**
  * Sanitize a string into a valid Forge KVS key (allowed: a-zA-Z0-9:._-).
@@ -408,3 +432,46 @@ const affectedRequestRepository = createScopedLaunchRepository({
 
 export const upsertAffectedRequest = affectedRequestRepository.upsert;
 export const listAffectedRequests = affectedRequestRepository.listByLaunch;
+
+const pulseSnapshotRepository = createScopedLaunchRepository({
+  entityName: 'PulseSnapshot',
+  keyPrefix: 'pulse-snapshot',
+  getItemId(input) {
+    return normalizeDateString(input.date, 'date');
+  },
+  normalizeRecord(input, existing, launchId) {
+    return {
+      launchId,
+      date: normalizeDateString(input.date, 'date'),
+      postReleaseCount: normalizeNonNegativeNumber(
+        input.postReleaseCount,
+        'postReleaseCount',
+        existing?.postReleaseCount ?? 0
+      ),
+      baselineCount: normalizeNonNegativeNumber(
+        input.baselineCount,
+        'baselineCount',
+        existing?.baselineCount ?? 0
+      ),
+      baselineDailyAvg: normalizeNonNegativeNumber(
+        input.baselineDailyAvg,
+        'baselineDailyAvg',
+        existing?.baselineDailyAvg ?? 0
+      ),
+      postDailyAvg: normalizeNonNegativeNumber(
+        input.postDailyAvg,
+        'postDailyAvg',
+        existing?.postDailyAvg ?? 0
+      ),
+      ratio: normalizeNonNegativeNumber(
+        input.ratio,
+        'ratio',
+        existing?.ratio ?? 0
+      ),
+      alert: normalizeBoolean(input.alert, 'alert', existing?.alert ?? false),
+    };
+  },
+});
+
+export const upsertPulseSnapshot = pulseSnapshotRepository.upsert;
+export const listPulseSnapshots = pulseSnapshotRepository.listByLaunch;
