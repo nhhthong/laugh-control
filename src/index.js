@@ -9,6 +9,7 @@ import {
 } from './rovo/actions.js';
 import { getSettings, saveSettings } from './storage/settings.js';
 import {
+  listAffectedRequests,
   listAssets,
   listImpactItems,
   listLaunches,
@@ -26,6 +27,11 @@ import {
   updateAssetContent,
 } from './assets/generator.js';
 import { exportLaunchAssetsMarkdown } from './assets/export.js';
+import {
+  approveCustomerReply,
+  groupRequestsByOrganization,
+  scanAffectedCustomers,
+} from './jsm/affected-customers.js';
 import { resetDemoData, seedDemoData } from './demo/seeder.js';
 import { createGtmSpikeTask, getVersionSpikeLog } from './spike/jira-spike.js';
 import { checkConfluenceAccess } from './spike/confluence-spike.js';
@@ -92,6 +98,25 @@ export const resolverHandler = makeResolver({
     const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
     return exportLaunchAssetsMarkdown(launchId);
   },
+  scanAffectedCustomers: async ({ payload }) => {
+    const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
+    return scanAffectedCustomers({ launchId });
+  },
+  listAffectedCustomers: async ({ payload }) => {
+    const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
+    const requests = await listAffectedRequests(launchId);
+    return {
+      launchId,
+      groups: groupRequestsByOrganization(requests),
+      requests,
+    };
+  },
+  approveCustomerReply: async ({ payload }) =>
+    approveCustomerReply({
+      launchId: payload?.launchId,
+      requestKey: payload?.requestKey,
+      approved: payload?.approved,
+    }),
   seedDemoData: async ({ payload }) =>
     seedDemoData({
       projectKey: payload?.projectKey,

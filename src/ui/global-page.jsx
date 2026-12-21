@@ -68,6 +68,12 @@ export const DEMO_RESOLVERS = {
   resetDemoData: 'resetDemoData',
 };
 
+export const JSM_RESOLVERS = {
+  scanAffectedCustomers: 'scanAffectedCustomers',
+  listAffectedCustomers: 'listAffectedCustomers',
+  approveCustomerReply: 'approveCustomerReply',
+};
+
 const COLOR_TO_LOZENGE = {
   green: 'success',
   yellow: 'moved',
@@ -146,6 +152,11 @@ function App() {
   const [editingAssetType, setEditingAssetType] = useState(null);
   const [assetDraftContent, setAssetDraftContent] = useState('');
   const [exportedMarkdown, setExportedMarkdown] = useState(null);
+
+  const [customerGroups, setCustomerGroups] = useState([]);
+  const [customersBusy, setCustomersBusy] = useState(false);
+  const [customersError, setCustomersError] = useState(null);
+  const [customersUnavailable, setCustomersUnavailable] = useState(null);
 
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoError, setDemoError] = useState(null);
@@ -243,32 +254,42 @@ function App() {
     setImpactBusy(true);
     setReadinessBusy(true);
     setAssetsBusy(true);
+    setCustomersBusy(true);
     setImpactError(null);
     setReadinessError(null);
     setReadinessStatus(null);
     setAssetsError(null);
+    setCustomersError(null);
+    setCustomersUnavailable(null);
     setEditingAssetType(null);
     setAssetDraftContent('');
     setExportedMarkdown(null);
 
     try {
-      const [items, summary, launchAssets] = await Promise.all([
-        invoke(IMPACT_RESOLVERS.listLaunchImpact, { launchId }),
-        invoke(READINESS_RESOLVERS.getLaunchReadiness, { launchId }),
-        invoke(ASSET_RESOLVERS.listLaunchAssets, { launchId }),
-      ]);
+      const [items, summary, launchAssets, affectedCustomers] =
+        await Promise.all([
+          invoke(IMPACT_RESOLVERS.listLaunchImpact, { launchId }),
+          invoke(READINESS_RESOLVERS.getLaunchReadiness, { launchId }),
+          invoke(ASSET_RESOLVERS.listLaunchAssets, { launchId }),
+          invoke(JSM_RESOLVERS.listAffectedCustomers, { launchId }),
+        ]);
       setImpactItems(Array.isArray(items) ? items : []);
       setReadiness(summary ?? null);
       setAssets(Array.isArray(launchAssets) ? launchAssets : []);
+      setCustomerGroups(
+        Array.isArray(affectedCustomers?.groups) ? affectedCustomers.groups : []
+      );
     } catch (err) {
       const message = err?.message || String(err);
       setImpactError(message);
       setReadinessError(message);
       setAssetsError(message);
+      setCustomersError(message);
     } finally {
       setImpactBusy(false);
       setReadinessBusy(false);
       setAssetsBusy(false);
+      setCustomersBusy(false);
     }
   }
 
@@ -434,6 +455,56 @@ function App() {
       setAssetsError(err?.message || String(err));
     } finally {
       setAssetsBusy(false);
+    }
+  }
+
+  async function handleScanAffectedCustomers(launchId) {
+    if (!launchId) {
+      return;
+    }
+    setCustomersBusy(true);
+    setCustomersError(null);
+    setCustomersUnavailable(null);
+    try {
+      const res = await invoke(JSM_RESOLVERS.scanAffectedCustomers, {
+        launchId,
+      });
+      if (res?.status === 'unavailable') {
+        setCustomersUnavailable(
+          res.message || 'Jira Service Management is unavailable on this site.'
+        );
+        setCustomerGroups([]);
+      } else {
+        setCustomerGroups(Array.isArray(res?.groups) ? res.groups : []);
+      }
+    } catch (err) {
+      setCustomersError(err?.message || String(err));
+    } finally {
+      setCustomersBusy(false);
+    }
+  }
+
+  async function handleToggleCustomerReplyApproval(req) {
+    setCustomersBusy(true);
+    setCustomersError(null);
+    try {
+      const updated = await invoke(JSM_RESOLVERS.approveCustomerReply, {
+        launchId: req.launchId,
+        requestKey: req.requestKey,
+        approved: req.replyStatus !== 'approved',
+      });
+      setCustomerGroups((prev) =>
+        prev.map((group) => ({
+          ...group,
+          requests: group.requests.map((existing) =>
+            existing.requestKey === req.requestKey ? updated : existing
+          ),
+        }))
+      );
+    } catch (err) {
+      setCustomersError(err?.message || String(err));
+    } finally {
+      setCustomersBusy(false);
     }
   }
 
@@ -971,6 +1042,97 @@ function App() {
                   <Stack space="space.100">
                     <Heading as="h4">Exported Markdown Bundle</Heading>
                     <CodeBlock language="markdown" text={exportedMarkdown} />
+                  </Stack>
+                )}
+
+                <Heading as="h3">Affected Customers (JSM)</Heading>
+                <ButtonGroup>
+                  <Button
+                    appearance="primary"
+                    isDisabled={customersBusy}
+                    onClick={() =>
+                      handleScanAffectedCustomers(selectedLaunchId)
+                    }
+                  >
+                    Scan Affected Customers
+                  </Button>
+                </ButtonGroup>
+
+                {customersError && (
+                  <SectionMessage
+                    appearance="error"
+                    title="Affected customers error"
+                  >
+                    <Text>{customersError}</Text>
+                  </SectionMessage>
+                )}
+
+                {customersUnavailable && (
+                  <SectionMessage
+                    appearance="warning"
+                    title="JSM unavailable"
+                  >
+                    <Text>{customersUnavailable}</Text>
+                  </SectionMessage>
+                )}
+
+                {customersBusy ? (
+                  <Inline space="space.100" alignBlock="center">
+                    <Spinner label="Loading affected customers..." />
+                    <Text>Loading affected customers...</Text>
+                  </Inline>
+                ) : !customersUnavailable && customerGroups.length === 0 ? (
+                  <SectionMessage
+                    appearance="information"
+                    title="No affected customer requests recorded"
+                  >
+                    <Text>
+                      Click Scan Affected Customers to find linked JSM requests and generate draft fixed replies.
+                    </Text>
+                  </SectionMessage>
+                ) : (
+                  <Stack space="space.150">
+                    {customerGroups.map((group) => (
+                      <Stack key={group.organization} space="space.100">
+                        <Heading as="h4">
+                          {`${group.organization} (${group.count})`}
+                        </Heading>
+                        {group.requests.map((req) => {
+                          const isApproved = req.replyStatus === 'approved';
+                          const sourcesText = req.sourceIssueKeys?.length
+                            ? req.sourceIssueKeys.join(', ')
+                            : 'None';
+                          return (
+                            <Stack key={req.requestKey} space="space.075">
+                              <Inline space="space.100" alignBlock="center">
+                                <Text>{req.requestKey}</Text>
+                                <Lozenge
+                                  appearance={isApproved ? 'success' : 'moved'}
+                                >
+                                  {req.replyStatus ?? 'draft'}
+                                </Lozenge>
+                                {req.reporter && (
+                                  <Text>{`Reporter: ${req.reporter}`}</Text>
+                                )}
+                                <Text>{`Issues: ${sourcesText}`}</Text>
+                                <Button
+                                  isDisabled={customersBusy}
+                                  onClick={() =>
+                                    handleToggleCustomerReplyApproval(req)
+                                  }
+                                >
+                                  {isApproved ? 'Unapprove' : 'Approve Reply'}
+                                </Button>
+                              </Inline>
+                              <CodeBlock
+                                language="markdown"
+                                text={req.replyDraft ?? ''}
+                              />
+                            </Stack>
+                          );
+                        })}
+                      </Stack>
+                    ))}
                   </Stack>
                 )}
               </Stack>
