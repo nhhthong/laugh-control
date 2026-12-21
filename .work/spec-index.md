@@ -25,8 +25,8 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R3.2 | Spec §2.3 F7, Publish "Launch brief" & draft KB to Confluence space | ✅ D-4 (dropped; Markdown export) |
 | R4.1 | Spec §2.3 F6, Rovo agent "Launch Copilot" answering readiness/impact/drafting queries | ✅ |
 | R4.2 | Spec §2.3 F6, Rovo actions (get status, list missing, create missing tasks, save draft) | ✅ |
-| R5.1 | Spec §2.3 F8, Affected JSM requests by org & draft "fixed" replies on release | ⚠️ O-3 |
-| R5.2 | Spec §2.3 F9, 7-day post-release JSM ticket pulse vs 14-day baseline & alert | ⚠️ O-3 |
+| R5.1 | Spec §2.3 F8, Affected JSM requests by org & draft "fixed" replies on release | ✅ D-5 (keep F8 + graceful fallback) |
+| R5.2 | Spec §2.3 F9, 7-day post-release JSM ticket pulse vs 14-day baseline & alert | ✅ D-5 (keep F9 + graceful fallback) |
 | R6.1 | Spec §2.3 F10, Idempotent demo data seed/reset (`lc-demo` label) | ✅ |
 | R6.2 | Spec §2.3 F12, MCP tool `get_launch_brief` (Could; cut first if late) | ✅ |
 | R6.3 | Spec §1 & Milestone M4–M5, Second-site link test, English README, video, Devpost submit | ⚠️ O-6 (D-2 resolved O-4) |
@@ -39,7 +39,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - e4-ui: R2.3. done (#19). #20 Readiness Board UI, #21 jira:issuePanel.
 - e5-assets: R3.1, R3.2. done (#23). #24 Asset generator & approval, #25 Assets UI & Markdown export.
 - e6-rovo-agent: R4.1, R4.2. done (#27). #28 4 Rovo actions, #29 Launch Copilot prompt & starters.
-- e7-jsm: R5.1, R5.2. waits on O-3.
+- e7-jsm: R5.1, R5.2. cut (#35). #36, #37.
 - e8-demo-data: R6.1. done (#31). #32 Idempotent demo seeder/reset, #33 Demo UI controls.
 - e9-release: R0.3, R6.2, R6.3. waits on O-6.
 
@@ -53,7 +53,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 ## Open points
 - ✅ D-1 (was O-1): Forge LLM disabled for F2/F5; use rules/templates + Rovo chat (F6).
 - ✅ D-4 (was O-2): Drop Confluence publishing (F7) after live 401 `scope does not match` spike; export Markdown.
-- ⚠️ O-3: Keep JSM features (F8, F9) or drop? Owed by user + E0 spike since 2026-12-17. Needed before E7.
+- ✅ D-5 (was O-3): Keep JSM features (F8 affected customers + draft replies, F9 7d vs 14d pulse alert) with graceful fallback when JSM is absent.
 - ✅ D-2 (was O-4): Share dev site `one-atlas-hlkp` with isolated demo `projectKey` + `selfGenerated` filter.
 - ⚠️ O-5: How code is transferred to deploy environment (download files vs GitHub push)? Owed by user since 2026-12-17. Needed before E0 deploy.
 - ⚠️ O-6: Who handles waiting steps (deploy/install/billing/link) and submits on Devpost? Owed by user since 2026-12-17. Needed before M0/M5.
@@ -64,6 +64,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - D-2: Share dev site `one-atlas-hlkp` (`O-4`) with isolated project & `selfGenerated` filter.
 - D-3: Keep 5 default departments (`O-7`); `customer success` configurable in Settings.
 - D-4: Drop Confluence F7 (`O-2`) after live 401 spike; export Markdown instead.
+- D-5: Keep JSM F8 & F9 (`O-3`) with graceful fallback when JSM is absent (`R0.7`).
 
 ## Infrastructure
 | Component | First needed by | Status |
@@ -74,7 +75,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | Rovo (`rovo:agent`, `rovo:action`, `app.rovo`) | E0 / E6 | ✅ |
 | Forge LLM (`llm` module, `main-llm`, `claude`) | E0 / E5 | ✅ D-1 (disabled) |
 | Confluence Cloud (optional app compatibility) | E0 / E5 | ✅ D-4 (dropped) |
-| Jira Service Management (JSM) | E0 / E7 | ⚠️ O-3 |
+| Jira Service Management (JSM) | E0 / E7 | ✅ D-5 (graceful fallback) |
 
 ## Out of scope
 - Recording team decisions or detecting decision conflicts (Decision Hook scope)

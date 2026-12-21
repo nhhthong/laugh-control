@@ -18,3 +18,5 @@ N-12 | 2026-12-18 | note | e6-rovo-agent,convention | ASK: Cut e6-rovo-agent int
 N-13 | 2026-12-18 | note | T-15,forge,gotcha | Forge manifest function keys are capped at 23 characters (forge lint).
 N-14 | 2026-12-21 | note | billing,O-1 | User added payment method for Forge LLM / Developer Space billing; before-2027 billing risk cleared (D-1 remains in effect unless user opts to enable Forge LLM).
 N-15 | 2026-12-21 | note | e8-demo-data,convention | ASK: Cut e8-demo-data into 2 vertical slices (#32 Idempotent demo seeder/reset, #33 Demo UI controls) -> accepted under empowerment mode
+D-5 | 2026-12-21 | decision | O-3,R5.1,R5.2,e7-jsm | Keep JSM F8 and F9 (O-3): Close the full Pre-launch -> Launch Day -> Post-launch loop for Business Teams (affected customer orgs, draft fixed replies, 7d vs 14d pulse alert) with graceful degradation when JSM is absent (R0.7). Rejected: Drop JSM features.
+N-16 | 2026-12-21 | note | e7-jsm,convention | ASK: Cut e7-jsm into 2 vertical slices (#36 F8 Affected JSM customers & draft replies, #37 F9 7d vs 14d Post-Launch Pulse) -> accepted under empowerment mode
