@@ -29,7 +29,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R5.2 | Spec §2.3 F9, 7-day post-release JSM ticket pulse vs 14-day baseline & alert | ✅ D-5 (keep F9 + graceful fallback) |
 | R6.1 | Spec §2.3 F10, Idempotent demo data seed/reset (`lc-demo` label) | ✅ |
 | R6.2 | Spec §2.3 F12, MCP tool `get_launch_brief` (Could; cut first if late) | ✅ |
-| R6.3 | Spec §1 & Milestone M4–M5, Second-site link test, English README, video, Devpost submit | ⚠️ O-6 (D-2 resolved O-4) |
+| R6.3 | Spec §1 & Milestone M4–M5, Second-site link test, English README, video, Devpost submit | ✅ (Submitted on Devpost) |
 
 ## Epics
 - e0-spike: R0.1, R0.2, R0.4, R0.5, R0.6, R0.7. done (#1). #2 scaffold, #3 Jira/GTM spike, #4 Confluence 401 spike, #5 JSM spike.
@@ -56,7 +56,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - ✅ D-5 (was O-3): Keep JSM features (F8 affected customers + draft replies, F9 7d vs 14d pulse alert) with graceful fallback when JSM is absent.
 - ✅ D-2 (was O-4): Share dev site `one-atlas-hlkp` with isolated demo `projectKey` + `selfGenerated` filter.
 - ✅ O-5: Code transfer handled via GitHub (`nhhthong/laugh-control`) and local Forge CLI.
-- ⚠️ O-6: Final manual YouTube upload & Devpost submit (Sharing link, second-site E2E on `vnj-ss.atlassian.net`, and 1080p demo MP4 done). Owed by user before `2026-12-22 20:00 UTC+7`.
+- ✅ O-6: Submitted on Devpost (`https://devpost.com/software/launch-control-k6xsuf`) with public YouTube demo (`https://youtu.be/gZz_-syNlNg`), Production Sharing link (`v2.3.0`), and second-site E2E verified on `vnj-ss.atlassian.net`. Production locked until judging completes.
 - ✅ D-3 (was O-7): Keep 5 default departments (`support`, `sales`, `marketing`, `docs`, `legal`); `customer success` optional via Settings.
 
 ## Decisions
