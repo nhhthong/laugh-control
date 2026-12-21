@@ -1,6 +1,6 @@
 # Launch Control: spec index
 
-Source: `Launch Control_Spec.md` & `Launch Control_Milestone.md`, kept unchanged. Indexed on 2026-12-18.
+Source: `docs/specs/launch-control-spec.md` & `docs/specs/launch-control-milestone.md`, kept unchanged. Indexed on 2026-12-18.
 Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 
 ## Requirements
