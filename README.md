@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/launch-control-icon.png" alt="Launch Control Icon" width="112" />
+</p>
+
 # Launch Control
 
 **Release readiness and Go-To-Market (GTM) launch orchestration for Jira business teams, powered by Forge and Rovo.**
