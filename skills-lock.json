@@ -1,0 +1,250 @@
+{
+  "skills": {
+    "agent-docs": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "b359e9cff2475e81b506f8b7222e927c470314180c401ba3773150209a706ae2",
+      "skillPath": "skills/agent-docs/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "ask-me": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "388a724d2e553a34aeefb252f7fbc8bb8fda6f5849c386e43d9a08f6c2c63f4e",
+      "skillPath": "skills/ask-me/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "clarify-ask": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "4182578e5e7ad89e6df29d8ad2e2c15fe27e3a21146e28dab6d53d6d716d97c4",
+      "skillPath": "skills/clarify-ask/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "clarify-domain": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "d5e2ceb02d88f6e38553bcb480d10b564013bb30a2e3ad31b276d4c1d6b91b8c",
+      "skillPath": "skills/clarify-domain/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "clarify-explain": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "9d9af34b016382d52b151408f94f0904804a81f4e7aaab6acd6516937cd2d7f2",
+      "skillPath": "skills/clarify-explain/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "clarify-grill": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "417629498adddd9e49e5d2c2ff1f17673f370a9fea0a782f487c91ccb3746114",
+      "skillPath": "skills/clarify-grill/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "clarify-grill-docs": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "9985e60e5439826de6decdffd268929145cd36e9e97f358f32668c7d258863da",
+      "skillPath": "skills/clarify-grill-docs/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "debug-diagnose": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "93000fec26048dfc23e3c25aa64e719b21f74d3dd0718df0da8e7dccf4f63503",
+      "skillPath": "skills/debug-diagnose/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "design-improve": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "3417723a82aa54bc8719adba5ef92fd6d417eaa3a7fd3ae150acc498cb2a4838",
+      "skillPath": "skills/design-improve/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "design-modules": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "4df586fb0a2c641428a2e830dbb04b74c8aa27dc33da86340ab8623c74fce840",
+      "skillPath": "skills/design-modules/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "design-types": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "7451b7767207b00bd4fdfa6022e7ecf88215ddeca80ef1b7d886dc308e114ae1",
+      "skillPath": "skills/design-types/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "explore-decide": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "675b2d580f561832e24bab4de30e12d121c849b737433247c9b37f7b703b9f9f",
+      "skillPath": "skills/explore-decide/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "explore-how": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "b055b41669191e5fef740116ace37deef78efe63de74c4c7b1fecc70b9f813f0",
+      "skillPath": "skills/explore-how/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "explore-prototype": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "c41a8dd8006099a05e92e47f6f99a67fb7195ddd085efa186316599d81015028",
+      "skillPath": "skills/explore-prototype/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "explore-research": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "d9257d7e4d94e9db0ca96c2710b7fd01404926491053496d028d3a2d1b2a771c",
+      "skillPath": "skills/explore-research/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "explore-why": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "b9eedde2ac49fd6dffd43dcbef46a1813b4e7d6d10d4dc54427b4a2b9f717f77",
+      "skillPath": "skills/explore-why/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "implement-spec": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "101bf4a77b22e6500242156e8faef082e99e393823d7339b99e2d1851599e8cd",
+      "skillPath": "skills/implement-spec/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "implement-ticket": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "ffb6f48c4b8db4450858ebba31ffe2d7724fe9e5f9d45bbf8eb7c5aaa107d6af",
+      "skillPath": "skills/implement-ticket/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "plan-spec": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "afea920caa216055598dabf57b63407551a9aa9ea9fe5a989a772a6e5825d8bc",
+      "skillPath": "skills/plan-spec/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "plan-ticket-change": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "dcad9ebf617b5b36e969bb0f096bad8b3620991b0051bc58029e8bf5d66b418c",
+      "skillPath": "skills/plan-ticket-change/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "plan-tickets": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "5ebc7fdaa30c4fa6aaf15d0ed0693fab8e2ea4fc6527bbd90e1fe45a584e31d0",
+      "skillPath": "skills/plan-tickets/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "review-code": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "0330954466746bbd74e83fd22f704daa503fbe96b7544b19237dbc50f27912fb",
+      "skillPath": "skills/review-code/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "review-impact": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "98fa7359513c7a8e6484f1edfe3b6ad3d4a6dd29f16de4dac504d0349ceb35b1",
+      "skillPath": "skills/review-impact/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "review-learn": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "0fcd13584b6de32a044557e880fe26e4bb5e8b96ef5ccae22e1b9b8e056bdbd2",
+      "skillPath": "skills/review-learn/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "review-pr": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "1f8ef002c310ec4357f843248dd5944ee5b74b294984cbcee12f5f77ff5c1b84",
+      "skillPath": "skills/review-pr/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "session-handoff": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "4d89d1f5733f6c390d44fedc43446de2866edc6a70c80d95e17a07705e91fe9f",
+      "skillPath": "skills/session-handoff/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "session-progress": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "da2d33e7602936d08017bc0474f44c2097226ccc9a817cc32fb5c4479ff9fea8",
+      "skillPath": "skills/session-progress/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "session-retro": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "1033d0f38e60c397b7ca9157fb9dd8dc6e324d1af5395cb48906981781b25724",
+      "skillPath": "skills/session-retro/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "setup-need-install": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "19f9979319505804f0ceefc2c608693109a15786f4a5fe8198e2754908cb6c25",
+      "skillPath": "skills/setup-need-install/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "setup-repo": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "6ef9312e3bb36b56fba6cc67a6742a96d842ec71552f1b929c19f8b629201cc0",
+      "skillPath": "skills/setup-repo/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "setup-verify": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "ff29f50d666b5a086ee7c74720c2ac1d769c2fbcf9e337de1717803485c3cfff",
+      "skillPath": "skills/setup-verify/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "technical-writing": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "0964e87f80ce3e530e00cd0a61a23e445c4968a4353647d8b4f76a2c26a2b0c5",
+      "skillPath": "skills/technical-writing/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "test-benchmark": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "f72f9f6f20588ea1105a2f3247d83c475c9a1289e33707361ec4d9822f4bd313",
+      "skillPath": "skills/test-benchmark/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "test-tdd": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "85088b5dd9e2b41bbb08d713b3f815cc3f50363387d0374cf8fe847c38fd3e7f",
+      "skillPath": "skills/test-tdd/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    },
+    "unslop": {
+      "commit": "77ce958e110ff008877a5a178b9ad110ff494fbb",
+      "computedHash": "9eb98aa49d80120bf4c5ae514f89abd3647497f7be46fcc64500a771c20ae95c",
+      "skillPath": "skills/unslop/SKILL.md",
+      "source": "nhhthong/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
