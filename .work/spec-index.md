@@ -13,7 +13,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R0.5 | Spec §2.6, No backend Rovo calls; Rovo content stays in chat | ✅ |
 | R0.6 | Spec §2.5 & §2.10, Event filtering (`projectKey` in Settings, ignore `selfGenerated = true`) | ✅ |
 | R0.7 | Spec §2.10, Graceful degradation if JSM or Rovo is missing on judge site | ✅ |
-| R0.8 | Spec §2.5 & §3, User-run `forge deploy`/`install` via `FORGE_EMAIL`/`FORGE_API_TOKEN` | ⚠️ O-5 |
+| R0.8 | Spec §2.5 & §3, User-run `forge deploy`/`install` via `FORGE_EMAIL`/`FORGE_API_TOKEN` | ✅ (GitHub + local Forge CLI) |
 | R1.1 | Spec §2.3 F1, Release radar (N-day window, version triggers, "Check now", daily schedule) | ✅ |
 | R1.2 | Spec §2.3 F2, Impact classification by rules + manual override | ✅ |
 | R1.3 | Spec §2.3 F2, Optional LLM-assisted impact classification | ✅ D-1 (disabled; rules + Rovo F6) |
@@ -41,7 +41,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - e6-rovo-agent: R4.1, R4.2. done (#27). #28 4 Rovo actions, #29 Launch Copilot prompt & starters.
 - e7-jsm: R5.1, R5.2. done (#35). #36 F8 Affected JSM customers & draft replies, #37 F9 Post-Launch Pulse (7d vs 14d).
 - e8-demo-data: R6.1. done (#31). #32 Idempotent demo seeder/reset, #33 Demo UI controls.
-- e9-release: R0.3, R0.4, R6.3. done (#39). #40 production scope lock & 3-tab UI, #41 README, Devpost pack & <5m video script; ready for Sharing link & Devpost submit.
+- e9-release: R0.3, R0.4, R6.3. done (#39). #40 production scope lock & 3-tab UI, #41 README, Devpost pack & <5m video script, #46 ADS UI/UX upgrade; production v2.3.0 verified on vnj-ss.atlassian.net, 1080p demo MP4 rendered.
 
 ## Metrics
 | ID | Metric | Target | Status |
@@ -55,8 +55,8 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - ✅ D-4 (was O-2): Drop Confluence publishing (F7) after live 401 `scope does not match` spike; export Markdown.
 - ✅ D-5 (was O-3): Keep JSM features (F8 affected customers + draft replies, F9 7d vs 14d pulse alert) with graceful fallback when JSM is absent.
 - ✅ D-2 (was O-4): Share dev site `one-atlas-hlkp` with isolated demo `projectKey` + `selfGenerated` filter.
-- ⚠️ O-5: How code is transferred to deploy environment (download files vs GitHub push)? Owed by user since 2026-12-17. Needed before E0 deploy.
-- ⚠️ O-6: Who handles waiting steps (deploy/install/billing/link) and submits on Devpost? Owed by user since 2026-12-17. Needed before M0/M5.
+- ✅ O-5: Code transfer handled via GitHub (`nhhthong/laugh-control`) and local Forge CLI.
+- ⚠️ O-6: Final manual YouTube upload & Devpost submit (Sharing link, second-site E2E on `vnj-ss.atlassian.net`, and 1080p demo MP4 done). Owed by user before `2026-12-22 20:00 UTC+7`.
 - ✅ D-3 (was O-7): Keep 5 default departments (`support`, `sales`, `marketing`, `docs`, `legal`); `customer success` optional via Settings.
 
 ## Decisions
