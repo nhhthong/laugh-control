@@ -26,6 +26,7 @@ import {
   updateAssetContent,
 } from './assets/generator.js';
 import { exportLaunchAssetsMarkdown } from './assets/export.js';
+import { resetDemoData, seedDemoData } from './demo/seeder.js';
 import { createGtmSpikeTask, getVersionSpikeLog } from './spike/jira-spike.js';
 import { checkConfluenceAccess } from './spike/confluence-spike.js';
 import { lookupLinkedJsmRequests } from './spike/jsm-spike.js';
@@ -91,6 +92,15 @@ export const resolverHandler = makeResolver({
     const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
     return exportLaunchAssetsMarkdown(launchId);
   },
+  seedDemoData: async ({ payload }) =>
+    seedDemoData({
+      projectKey: payload?.projectKey,
+      gtmProjectKey: payload?.gtmProjectKey,
+    }),
+  resetDemoData: async ({ payload }) =>
+    resetDemoData({
+      projectKey: payload?.projectKey,
+    }),
   runGtmSpike: async ({ payload }) => createGtmSpikeTask(payload ?? {}),
   getVersionSpikeLog: async () => getVersionSpikeLog(),
   runConfluenceSpike: async () => checkConfluenceAccess(),
