@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
+  Box,
   Button,
   ButtonGroup,
   CodeBlock,
@@ -8,6 +9,7 @@ import ForgeReconciler, {
   Inline,
   Label,
   Lozenge,
+  ProgressBar,
   SectionMessage,
   Spinner,
   Stack,
@@ -15,12 +17,99 @@ import ForgeReconciler, {
   TabList,
   TabPanel,
   Tabs,
+  Tag,
+  TagGroup,
   Text,
   TextArea,
   Textfield,
+  xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { getAssetRoleTitle } from '../assets/roles.js';
+
+const cardStyle = xcss({
+  backgroundColor: 'elevation.surface.raised',
+  borderColor: 'color.border',
+  borderStyle: 'solid',
+  borderWidth: 'border.width',
+  borderRadius: 'radius.large',
+  padding: 'space.250',
+});
+
+const subCardStyle = xcss({
+  backgroundColor: 'elevation.surface.sunken',
+  borderColor: 'color.border',
+  borderStyle: 'solid',
+  borderWidth: 'border.width',
+  borderRadius: 'radius.small',
+  padding: 'space.150',
+});
+
+const kpiCardStyle = xcss({
+  backgroundColor: 'elevation.surface.raised',
+  borderColor: 'color.border',
+  borderStyle: 'solid',
+  borderWidth: 'border.width',
+  borderRadius: 'radius.large',
+  padding: 'space.200',
+  width: '220px',
+});
+
+const headerBannerStyle = xcss({
+  backgroundColor: 'elevation.surface.raised',
+  borderColor: 'color.border',
+  borderStyle: 'solid',
+  borderWidth: 'border.width',
+  borderRadius: 'radius.large',
+  padding: 'space.200',
+});
+
+function capitalizeLabel(value) {
+  if (!value || typeof value !== 'string') return '';
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function taskStatusToLozenge(status) {
+  if (status === 'done') return 'success';
+  if (status === 'in-progress') return 'inprogress';
+  return 'default';
+}
+
+function formatRadarSummary(radarStatus) {
+  if (!radarStatus) return '';
+  const projects = Array.isArray(radarStatus.scannedProjects)
+    ? radarStatus.scannedProjects.join(', ')
+    : '';
+  const launchCount = Array.isArray(radarStatus.launches)
+    ? radarStatus.launches.length
+    : 0;
+  const errCount = Array.isArray(radarStatus.errors)
+    ? radarStatus.errors.length
+    : 0;
+  return `Scanned ${projects || 'configured projects'}: ${launchCount} launch${launchCount === 1 ? '' : 'es'} tracked (${errCount} error${errCount === 1 ? '' : 's'}).`;
+}
+
+function formatReadinessActionSummary(readinessStatus) {
+  if (!readinessStatus) return '';
+  if (Array.isArray(readinessStatus.created)) {
+    const created = readinessStatus.created.length;
+    const skipped = Array.isArray(readinessStatus.skipped)
+      ? readinessStatus.skipped.length
+      : 0;
+    const errors = Array.isArray(readinessStatus.errors)
+      ? readinessStatus.errors.length
+      : 0;
+    return `GTM tasks processed: ${created} created, ${skipped} already existed, ${errors} errors.`;
+  }
+  if (Array.isArray(readinessStatus.updated)) {
+    const updated = readinessStatus.updated.length;
+    const errors = Array.isArray(readinessStatus.errors)
+      ? readinessStatus.errors.length
+      : 0;
+    return `GTM statuses synced from Jira: ${updated} status update${updated === 1 ? '' : 's'} applied (${errors} errors).`;
+  }
+  return 'Readiness action completed.';
+}
 
 export const SETTINGS_RESOLVERS = {
   getSettings: 'getSettings',
@@ -142,6 +231,7 @@ function App() {
   const [assetsError, setAssetsError] = useState(null);
   const [editingAssetType, setEditingAssetType] = useState(null);
   const [assetDraftContent, setAssetDraftContent] = useState('');
+  const [expandedAssets, setExpandedAssets] = useState({});
   const [exportedMarkdown, setExportedMarkdown] = useState(null);
 
   const [customerGroups, setCustomerGroups] = useState([]);
@@ -262,6 +352,7 @@ function App() {
     setPulseUnavailable(null);
     setEditingAssetType(null);
     setAssetDraftContent('');
+    setExpandedAssets({});
     setExportedMarkdown(null);
 
     try {
@@ -615,7 +706,7 @@ function App() {
       { key: 'overall', content: 'Overall' },
       ...board.departments.map((dept) => ({
         key: `dept-${dept}`,
-        content: dept,
+        content: capitalizeLabel(dept),
       })),
       { key: 'actions', content: 'Actions' },
     ],
@@ -632,24 +723,39 @@ function App() {
         {
           key: 'launch',
           content: (
-            <Stack space="space.025">
-              <Text>{launch.name ?? launch.launchId}</Text>
-              <Text>{launch.status}</Text>
-            </Stack>
+            <Inline space="space.100" alignBlock="center">
+              <Text weight="semibold">{launch.name ?? launch.launchId}</Text>
+              <Lozenge
+                appearance={
+                  launch.status === 'released' ? 'inprogress' : 'default'
+                }
+              >
+                {launch.status ?? 'upcoming'}
+              </Lozenge>
+            </Inline>
           ),
         },
         {
           key: 'project',
-          content: launch.projectKey ?? '-',
+          content: <Tag text={launch.projectKey ?? '-'} color="blueLight" />,
         },
         {
           key: 'tminus',
-          content: formatTMinus(launch.tMinusDays),
+          content: (
+            <Lozenge
+              appearance={colorToLozengeAppearance(launch.overall?.color)}
+            >
+              {formatTMinus(launch.tMinusDays)}
+            </Lozenge>
+          ),
         },
         {
           key: 'overall',
           content: (
-            <Lozenge appearance={colorToLozengeAppearance(launch.overall?.color)}>
+            <Lozenge
+              appearance={colorToLozengeAppearance(launch.overall?.color)}
+              isBold
+            >
               {`${launch.overall?.scorePercent ?? 100}% (${(launch.overall?.color ?? 'green').toUpperCase()})`}
             </Lozenge>
           ),
@@ -663,14 +769,17 @@ function App() {
                 {`${deptSummary.scorePercent}%`}
               </Lozenge>
             ) : (
-              <Text>-</Text>
+              <Text color="color.text.subtlest">—</Text>
             ),
           };
         }),
         {
           key: 'actions',
           content: (
-            <Button onClick={() => loadLaunchDetail(launch.launchId)}>
+            <Button
+              appearance="subtle"
+              onClick={() => loadLaunchDetail(launch.launchId)}
+            >
               Open
             </Button>
           ),
@@ -679,10 +788,98 @@ function App() {
     };
   });
 
+  const totalLaunches = board.launches.length;
+  const atRiskCount = board.launches.filter(
+    (l) => l.overall?.color === 'red' || l.overall?.color === 'yellow'
+  ).length;
+  const readyCount = board.launches.filter(
+    (l) => l.overall?.color === 'green'
+  ).length;
+  const nextUpcoming =
+    board.launches.find((l) => l.status === 'upcoming') ??
+    board.launches[0] ??
+    null;
+
+  const impactHead = {
+    cells: [
+      { key: 'issue', content: 'Issue' },
+      { key: 'visibility', content: 'Visibility' },
+      { key: 'departments', content: 'Impacted Departments' },
+      { key: 'source', content: 'Classified By' },
+      { key: 'action', content: 'Override' },
+    ],
+  };
+
+  const impactRows = impactItems.map((item) => ({
+    key: item.issueKey,
+    cells: [
+      {
+        key: 'issue',
+        content: <Text weight="semibold">{item.issueKey}</Text>,
+      },
+      {
+        key: 'visibility',
+        content: (
+          <Lozenge appearance={item.customerFacing ? 'success' : 'default'}>
+            {item.customerFacing ? 'Customer-facing' : 'Internal'}
+          </Lozenge>
+        ),
+      },
+      {
+        key: 'departments',
+        content: item.departments?.length ? (
+          <TagGroup>
+            {item.departments.map((d) => (
+              <Tag key={`${item.issueKey}-${d}`} text={capitalizeLabel(d)} />
+            ))}
+          </TagGroup>
+        ) : (
+          <Text color="color.text.subtlest">None</Text>
+        ),
+      },
+      {
+        key: 'source',
+        content: (
+          <Lozenge appearance={item.source === 'manual' ? 'inprogress' : 'default'}>
+            {item.source ?? 'rule'}
+          </Lozenge>
+        ),
+      },
+      {
+        key: 'action',
+        content: (
+          <Button
+            appearance="subtle"
+            isDisabled={impactBusy}
+            onClick={() => handleToggleCustomerFacing(item)}
+          >
+            {item.customerFacing ? 'Mark Internal' : 'Mark Customer-Facing'}
+          </Button>
+        ),
+      },
+    ],
+  }));
+
+  const approvedAssetCount = assets.filter(
+    (a) => a.status === 'approved'
+  ).length;
+
   return (
-    <Stack space="space.200">
-      <Heading as="h1">Launch Control</Heading>
-      <Text>Release readiness and Go-To-Market workspace.</Text>
+    <Stack space="space.250">
+      <Box xcss={headerBannerStyle}>
+        <Inline spread="space-between" alignBlock="center">
+          <Stack space="space.050">
+            <Heading as="h1">Launch Control</Heading>
+            <Text color="color.text.subtle">
+              Release readiness and Go-To-Market workspace for cross-functional business teams.
+            </Text>
+          </Stack>
+          <Inline space="space.100" alignBlock="center">
+            <Lozenge appearance="inprogress">Rovo Launch Copilot</Lozenge>
+            <Lozenge appearance="new">GTM Readiness</Lozenge>
+          </Inline>
+        </Inline>
+      </Box>
 
       <Tabs
         id="launch-control-tabs"
@@ -697,652 +894,1005 @@ function App() {
 
         <TabPanel>
           <Stack space="space.200">
-            <Inline space="space.100" alignBlock="center">
-              <Button
-                appearance="primary"
-                isDisabled={radarBusy || boardLoading}
-                onClick={handleCheckNow}
-              >
-                Check now
-              </Button>
-              <Button
-                isDisabled={boardLoading || radarBusy}
-                onClick={() => refreshBoard()}
-              >
-                Refresh
-              </Button>
-            </Inline>
-
-            {boardError && (
-              <SectionMessage
-                appearance="error"
-                title="Failed to load readiness board"
-              >
-                <Text>{boardError}</Text>
-              </SectionMessage>
-            )}
-
-            {demoError && (
-              <SectionMessage appearance="error" title="Demo data error">
-                <Text>{demoError}</Text>
-              </SectionMessage>
-            )}
-
-            {demoResult && (
-              <SectionMessage
-                appearance="success"
-                title={
-                  demoResult.action === 'seed'
-                    ? 'Demo data seeded'
-                    : 'Demo data reset'
-                }
-              >
-                <Text>{formatDemoResultSummary(demoResult)}</Text>
-              </SectionMessage>
-            )}
-
-            {boardLoading ? (
-              <Inline space="space.100" alignBlock="center">
-                <Spinner label="Loading readiness board..." />
-                <Text>Loading readiness board...</Text>
+            {totalLaunches > 0 && (
+              <Inline space="space.200" shouldWrap>
+                <Box xcss={kpiCardStyle}>
+                  <Stack space="space.075">
+                    <Text color="color.text.subtle">Tracked Launches</Text>
+                    <Heading as="h2">{String(totalLaunches)}</Heading>
+                  </Stack>
+                </Box>
+                <Box xcss={kpiCardStyle}>
+                  <Stack space="space.075">
+                    <Text color="color.text.subtle">Needs Attention</Text>
+                    <Inline space="space.100" alignBlock="center">
+                      <Heading as="h2">{String(atRiskCount)}</Heading>
+                      <Lozenge appearance={atRiskCount > 0 ? 'moved' : 'success'}>
+                        {atRiskCount > 0 ? 'Action Required' : 'All Clear'}
+                      </Lozenge>
+                    </Inline>
+                  </Stack>
+                </Box>
+                <Box xcss={kpiCardStyle}>
+                  <Stack space="space.075">
+                    <Text color="color.text.subtle">On Track</Text>
+                    <Inline space="space.100" alignBlock="center">
+                      <Heading as="h2">{String(readyCount)}</Heading>
+                      <Lozenge appearance="success">Green</Lozenge>
+                    </Inline>
+                  </Stack>
+                </Box>
+                {nextUpcoming && (
+                  <Box xcss={kpiCardStyle}>
+                    <Stack space="space.075">
+                      <Text color="color.text.subtle">Next Release</Text>
+                      <Inline space="space.100" alignBlock="center">
+                        <Heading as="h2">
+                          {nextUpcoming.name ?? nextUpcoming.launchId}
+                        </Heading>
+                        <Lozenge
+                          appearance={colorToLozengeAppearance(
+                            nextUpcoming.overall?.color
+                          )}
+                        >
+                          {formatTMinus(nextUpcoming.tMinusDays)}
+                        </Lozenge>
+                      </Inline>
+                    </Stack>
+                  </Box>
+                )}
               </Inline>
-            ) : board.launches.length === 0 ? (
-              <Stack space="space.150">
-                <SectionMessage
-                  appearance="information"
-                  title="No launches tracked yet"
-                >
-                  <Text>
-                    Save watched projects in Settings and click Check now to discover upcoming releases, or seed sample demo data below.
-                  </Text>
-                </SectionMessage>
-                <Inline space="space.100" alignBlock="center">
-                  <Button
-                    appearance="primary"
-                    isDisabled={demoBusy || radarBusy || boardLoading}
-                    onClick={handleSeedDemo}
-                  >
-                    Seed Demo Data
-                  </Button>
-                  {demoBusy && <Spinner label="Seeding demo data..." />}
-                </Inline>
-              </Stack>
-            ) : (
-              <DynamicTable head={boardHead} rows={boardRows} />
             )}
 
-            {radarStatus && (
-              <CodeBlock
-                language="json"
-                text={JSON.stringify(radarStatus, null, 2)}
-              />
-            )}
+            <Box xcss={cardStyle}>
+              <Stack space="space.200">
+                <Inline spread="space-between" alignBlock="center">
+                  <Stack space="space.025">
+                    <Heading as="h2">Release Readiness Matrix</Heading>
+                    <Text color="color.text.subtle">
+                      Live department readiness across watched Jira Fix Versions.
+                    </Text>
+                  </Stack>
+                  <Inline space="space.100" alignBlock="center">
+                    <Button
+                      appearance="primary"
+                      isDisabled={radarBusy || boardLoading}
+                      onClick={handleCheckNow}
+                    >
+                      Check now
+                    </Button>
+                    <Button
+                      isDisabled={boardLoading || radarBusy}
+                      onClick={() => refreshBoard()}
+                    >
+                      Refresh
+                    </Button>
+                  </Inline>
+                </Inline>
+
+                {boardError && (
+                  <SectionMessage
+                    appearance="error"
+                    title="Failed to load readiness board"
+                  >
+                    <Text>{boardError}</Text>
+                  </SectionMessage>
+                )}
+
+                {demoError && (
+                  <SectionMessage appearance="error" title="Demo data error">
+                    <Text>{demoError}</Text>
+                  </SectionMessage>
+                )}
+
+                {demoResult && (
+                  <SectionMessage
+                    appearance="success"
+                    title={
+                      demoResult.action === 'seed'
+                        ? 'Demo data seeded'
+                        : 'Demo data reset'
+                    }
+                  >
+                    <Text>{formatDemoResultSummary(demoResult)}</Text>
+                  </SectionMessage>
+                )}
+
+                {radarStatus && (
+                  <SectionMessage
+                    appearance={
+                      Array.isArray(radarStatus.errors) &&
+                      radarStatus.errors.length > 0
+                        ? 'warning'
+                        : 'success'
+                    }
+                    title="Release radar scan complete"
+                  >
+                    <Text>{formatRadarSummary(radarStatus)}</Text>
+                  </SectionMessage>
+                )}
+
+                {boardLoading ? (
+                  <Inline space="space.100" alignBlock="center">
+                    <Spinner label="Loading readiness board..." />
+                    <Text>Loading readiness board...</Text>
+                  </Inline>
+                ) : board.launches.length === 0 ? (
+                  <Stack space="space.150">
+                    <SectionMessage
+                      appearance="information"
+                      title="No launches tracked yet"
+                    >
+                      <Text>
+                        Save watched projects in Settings and click Check now to discover upcoming releases, or seed sample demo data below.
+                      </Text>
+                    </SectionMessage>
+                    <Inline space="space.100" alignBlock="center">
+                      <Button
+                        appearance="primary"
+                        isDisabled={demoBusy || radarBusy || boardLoading}
+                        onClick={handleSeedDemo}
+                      >
+                        Seed Demo Data
+                      </Button>
+                      {demoBusy && <Spinner label="Seeding demo data..." />}
+                    </Inline>
+                  </Stack>
+                ) : (
+                  <DynamicTable head={boardHead} rows={boardRows} />
+                )}
+              </Stack>
+            </Box>
           </Stack>
         </TabPanel>
 
         <TabPanel>
           <Stack space="space.200">
             {!selectedLaunchId ? (
-              <SectionMessage
-                appearance="information"
-                title="No launch selected"
-              >
-                <Text>
-                  Select a launch from the Readiness Board and click Open to inspect impact and readiness.
-                </Text>
-              </SectionMessage>
+              <Box xcss={cardStyle}>
+                <SectionMessage
+                  appearance="information"
+                  title="No launch selected"
+                >
+                  <Text>
+                    Select a launch from the Readiness Board and click Open to inspect impact, GTM tasks, assets, and post-launch signals.
+                  </Text>
+                </SectionMessage>
+              </Box>
             ) : (
               <Stack space="space.200">
-                <Inline space="space.100" alignBlock="center">
-                  <Heading as="h2">
-                    {readiness?.launch?.name ?? selectedLaunchId}
-                  </Heading>
-                  {readiness?.overall && (
-                    <Lozenge
-                      appearance={colorToLozengeAppearance(
-                        readiness.overall.color
-                      )}
-                    >
-                      {`${readiness.overall.scorePercent}% (${formatTMinus(readiness.overall.tMinusDays)})`}
-                    </Lozenge>
-                  )}
-                </Inline>
+                <Box xcss={cardStyle}>
+                  <Stack space="space.150">
+                    <Inline spread="space-between" alignBlock="center">
+                      <Inline space="space.100" alignBlock="center">
+                        <Heading as="h2">
+                          {readiness?.launch?.name ?? selectedLaunchId}
+                        </Heading>
+                        {readiness?.launch?.projectKey && (
+                          <Tag
+                            text={readiness.launch.projectKey}
+                            color="blueLight"
+                          />
+                        )}
+                        {readiness?.overall && (
+                          <Lozenge
+                            appearance={colorToLozengeAppearance(
+                              readiness.overall.color
+                            )}
+                            isBold
+                          >
+                            {`${readiness.overall.scorePercent}% (${formatTMinus(readiness.overall.tMinusDays)})`}
+                          </Lozenge>
+                        )}
+                        {readiness?.launch?.releaseDate && (
+                          <Text color="color.text.subtle">
+                            {`Target: ${readiness.launch.releaseDate}`}
+                          </Text>
+                        )}
+                      </Inline>
 
-                <ButtonGroup>
-                  <Button
-                    isDisabled={impactBusy}
-                    onClick={() => handleScanImpact(selectedLaunchId)}
-                  >
-                    Scan Impact
-                  </Button>
-                  <Button
-                    appearance="primary"
-                    isDisabled={readinessBusy}
-                    onClick={() =>
-                      handleReadinessAction(
-                        READINESS_RESOLVERS.createGtmTasks,
-                        selectedLaunchId
-                      )
-                    }
-                  >
-                    Create GTM Tasks
-                  </Button>
-                  <Button
-                    isDisabled={readinessBusy}
-                    onClick={() =>
-                      handleReadinessAction(
-                        READINESS_RESOLVERS.syncGtmTasks,
-                        selectedLaunchId
-                      )
-                    }
-                  >
-                    Sync GTM Statuses
-                  </Button>
-                </ButtonGroup>
-
-                <Heading as="h3">Impact Items</Heading>
-                {impactError && (
-                  <SectionMessage appearance="error" title="Impact error">
-                    <Text>{impactError}</Text>
-                  </SectionMessage>
-                )}
-                {impactBusy ? (
-                  <Inline space="space.100" alignBlock="center">
-                    <Spinner label="Loading impact items..." />
-                    <Text>Loading impact items...</Text>
-                  </Inline>
-                ) : impactItems.length === 0 ? (
-                  <SectionMessage
-                    appearance="information"
-                    title="No impact items recorded"
-                  >
-                    <Text>
-                      Click Scan Impact to classify issues in this release.
-                    </Text>
-                  </SectionMessage>
-                ) : (
-                  <Stack space="space.100">
-                    {impactItems.map((item) => (
-                      <Inline
-                        key={item.issueKey}
-                        space="space.100"
-                        alignBlock="center"
-                      >
-                        <Text>{item.issueKey}</Text>
-                        <Lozenge
-                          appearance={
-                            item.customerFacing ? 'success' : 'default'
-                          }
-                        >
-                          {item.customerFacing ? 'Customer-facing' : 'Internal'}
-                        </Lozenge>
-                        <Text>
-                          {`depts: ${item.departments?.length ? item.departments.join(', ') : 'none'} (${item.source})`}
-                        </Text>
+                      <ButtonGroup>
                         <Button
                           isDisabled={impactBusy}
-                          onClick={() => handleToggleCustomerFacing(item)}
+                          onClick={() => handleScanImpact(selectedLaunchId)}
                         >
-                          {item.customerFacing
-                            ? 'Mark Internal'
-                            : 'Mark Customer-Facing'}
+                          Scan Impact
                         </Button>
-                      </Inline>
-                    ))}
-                  </Stack>
-                )}
+                        <Button
+                          appearance="primary"
+                          isDisabled={readinessBusy}
+                          onClick={() =>
+                            handleReadinessAction(
+                              READINESS_RESOLVERS.createGtmTasks,
+                              selectedLaunchId
+                            )
+                          }
+                        >
+                          Create GTM Tasks
+                        </Button>
+                        <Button
+                          isDisabled={readinessBusy}
+                          onClick={() =>
+                            handleReadinessAction(
+                              READINESS_RESOLVERS.syncGtmTasks,
+                              selectedLaunchId
+                            )
+                          }
+                        >
+                          Sync GTM Statuses
+                        </Button>
+                      </ButtonGroup>
+                    </Inline>
 
-                <Heading as="h3">Readiness Breakdown</Heading>
-                {readinessError && (
-                  <SectionMessage appearance="error" title="Readiness error">
-                    <Text>{readinessError}</Text>
-                  </SectionMessage>
-                )}
-                {readinessBusy ? (
-                  <Inline space="space.100" alignBlock="center">
-                    <Spinner label="Loading readiness..." />
-                    <Text>Loading readiness...</Text>
-                  </Inline>
-                ) : !readiness || readiness.byDepartment.length === 0 ? (
-                  <SectionMessage
-                    appearance="information"
-                    title="No customer-facing departments affected"
-                  >
-                    <Text>
-                      Mark at least one issue as customer-facing or run Scan Impact first.
-                    </Text>
-                  </SectionMessage>
-                ) : (
-                  <Stack space="space.150">
-                    {readiness.byDepartment.map((dept) => (
-                      <Stack key={dept.department} space="space.050">
-                        <Inline space="space.100" alignBlock="center">
-                          <Text>{dept.department}</Text>
-                          <Lozenge
-                            appearance={colorToLozengeAppearance(dept.color)}
-                          >
-                            {`${dept.scorePercent}% (${dept.done}/${dept.required})`}
-                          </Lozenge>
-                        </Inline>
-                        {dept.items.map((item) => (
-                          <Text key={`${item.department}:${item.taskType}`}>
-                            {`- ${item.taskType} [${item.status}]${item.gtmIssueKey ? ` (${item.gtmIssueKey})` : ''}`}
-                          </Text>
-                        ))}
-                      </Stack>
-                    ))}
-                  </Stack>
-                )}
+                    {readiness?.overall && (
+                      <ProgressBar
+                        appearance={
+                          readiness.overall.scorePercent >= 100
+                            ? 'success'
+                            : 'default'
+                        }
+                        value={Math.min(
+                          1,
+                          Math.max(0, (readiness.overall.scorePercent ?? 0) / 100)
+                        )}
+                      />
+                    )}
 
-                {readinessStatus && (
-                  <CodeBlock
-                    language="json"
-                    text={JSON.stringify(readinessStatus, null, 2)}
-                  />
-                )}
-
-                <Heading as="h3">Launch Assets</Heading>
-                <ButtonGroup>
-                  <Button
-                    appearance="primary"
-                    isDisabled={assetsBusy}
-                    onClick={() => handleGenerateAssets(selectedLaunchId)}
-                  >
-                    Generate Assets
-                  </Button>
-                  <Button
-                    isDisabled={assetsBusy}
-                    onClick={() => handleExportMarkdown(selectedLaunchId)}
-                  >
-                    Export Markdown
-                  </Button>
-                </ButtonGroup>
-
-                {assetsError && (
-                  <SectionMessage appearance="error" title="Launch assets error">
-                    <Text>{assetsError}</Text>
-                  </SectionMessage>
-                )}
-
-                {assetsBusy ? (
-                  <Inline space="space.100" alignBlock="center">
-                    <Spinner label="Loading launch assets..." />
-                    <Text>Loading launch assets...</Text>
-                  </Inline>
-                ) : assets.length === 0 ? (
-                  <SectionMessage
-                    appearance="information"
-                    title="No launch assets generated"
-                  >
-                    <Text>
-                      Click Generate Assets to create role-based Markdown drafts for this launch.
-                    </Text>
-                  </SectionMessage>
-                ) : (
-                  <Stack space="space.150">
-                    {assets.map((asset) => {
-                      const isEditing = editingAssetType === asset.type;
-                      const isApproved = asset.status === 'approved';
-                      const sourcesText = asset.sourceIssueKeys?.length
-                        ? asset.sourceIssueKeys.join(', ')
-                        : 'None';
-
-                      return (
-                        <Stack key={asset.type} space="space.100">
-                          <Inline space="space.100" alignBlock="center">
-                            <Heading as="h4">
-                              {getAssetRoleTitle(asset.type)}
-                            </Heading>
-                            <Lozenge
-                              appearance={isApproved ? 'success' : 'moved'}
-                            >
-                              {asset.status ?? 'draft'}
-                            </Lozenge>
-                            <Text>{`Sources: ${sourcesText}`}</Text>
-                            <Button
-                              isDisabled={assetsBusy}
-                              onClick={() => handleToggleAssetApproval(asset)}
-                            >
-                              {isApproved ? 'Unapprove' : 'Approve'}
-                            </Button>
-                            {!isEditing && (
-                              <Button
-                                isDisabled={assetsBusy}
-                                onClick={() => handleStartEditAsset(asset)}
-                              >
-                                Edit
-                              </Button>
-                            )}
-                          </Inline>
-
-                          {isEditing ? (
-                            <Stack space="space.100">
-                              <TextArea
-                                name={`asset-content-${asset.type}`}
-                                value={assetDraftContent}
-                                onChange={(e) =>
-                                  setAssetDraftContent(e.target.value)
-                                }
-                              />
-                              <ButtonGroup>
-                                <Button
-                                  appearance="primary"
-                                  isDisabled={assetsBusy}
-                                  onClick={() => handleSaveAsset(asset)}
-                                >
-                                  Save
-                                </Button>
-                                <Button
-                                  isDisabled={assetsBusy}
-                                  onClick={handleCancelEditAsset}
-                                >
-                                  Cancel
-                                </Button>
-                              </ButtonGroup>
-                            </Stack>
-                          ) : (
-                            <CodeBlock
-                              language="markdown"
-                              text={asset.content ?? ''}
-                            />
-                          )}
-                        </Stack>
-                      );
-                    })}
-                  </Stack>
-                )}
-
-                {exportedMarkdown !== null && (
-                  <Stack space="space.100">
-                    <Heading as="h4">Exported Markdown Bundle</Heading>
-                    <CodeBlock language="markdown" text={exportedMarkdown} />
-                  </Stack>
-                )}
-
-                <Heading as="h3">Affected Customers (JSM)</Heading>
-                <ButtonGroup>
-                  <Button
-                    appearance="primary"
-                    isDisabled={customersBusy}
-                    onClick={() =>
-                      handleScanAffectedCustomers(selectedLaunchId)
-                    }
-                  >
-                    Scan Affected Customers
-                  </Button>
-                </ButtonGroup>
-
-                {customersError && (
-                  <SectionMessage
-                    appearance="error"
-                    title="Affected customers error"
-                  >
-                    <Text>{customersError}</Text>
-                  </SectionMessage>
-                )}
-
-                {customersUnavailable && (
-                  <SectionMessage
-                    appearance="warning"
-                    title="JSM unavailable"
-                  >
-                    <Text>{customersUnavailable}</Text>
-                  </SectionMessage>
-                )}
-
-                {customersBusy ? (
-                  <Inline space="space.100" alignBlock="center">
-                    <Spinner label="Loading affected customers..." />
-                    <Text>Loading affected customers...</Text>
-                  </Inline>
-                ) : !customersUnavailable && customerGroups.length === 0 ? (
-                  <SectionMessage
-                    appearance="information"
-                    title="No affected customer requests recorded"
-                  >
-                    <Text>
-                      Click Scan Affected Customers to find linked JSM requests and generate draft fixed replies.
-                    </Text>
-                  </SectionMessage>
-                ) : (
-                  <Stack space="space.150">
-                    {customerGroups.map((group) => (
-                      <Stack key={group.organization} space="space.100">
-                        <Heading as="h4">
-                          {`${group.organization} (${group.count})`}
-                        </Heading>
-                        {group.requests.map((req) => {
-                          const isApproved = req.replyStatus === 'approved';
-                          const sourcesText = req.sourceIssueKeys?.length
-                            ? req.sourceIssueKeys.join(', ')
-                            : 'None';
-                          return (
-                            <Stack key={req.requestKey} space="space.075">
-                              <Inline space="space.100" alignBlock="center">
-                                <Text>{req.requestKey}</Text>
-                                <Lozenge
-                                  appearance={isApproved ? 'success' : 'moved'}
-                                >
-                                  {req.replyStatus ?? 'draft'}
-                                </Lozenge>
-                                {req.reporter && (
-                                  <Text>{`Reporter: ${req.reporter}`}</Text>
-                                )}
-                                <Text>{`Issues: ${sourcesText}`}</Text>
-                                <Button
-                                  isDisabled={customersBusy}
-                                  onClick={() =>
-                                    handleToggleCustomerReplyApproval(req)
-                                  }
-                                >
-                                  {isApproved ? 'Unapprove' : 'Approve Reply'}
-                                </Button>
-                              </Inline>
-                              <CodeBlock
-                                language="markdown"
-                                text={req.replyDraft ?? ''}
-                              />
-                            </Stack>
-                          );
-                        })}
-                      </Stack>
-                    ))}
-                  </Stack>
-                )}
-
-                <Heading as="h3">Post-Launch Pulse (7d vs 14d)</Heading>
-                <ButtonGroup>
-                  <Button
-                    appearance="primary"
-                    isDisabled={pulseBusy}
-                    onClick={() => handleRefreshPulse(selectedLaunchId)}
-                  >
-                    Refresh Pulse
-                  </Button>
-                </ButtonGroup>
-
-                {pulseError && (
-                  <SectionMessage appearance="error" title="Pulse error">
-                    <Text>{pulseError}</Text>
-                  </SectionMessage>
-                )}
-
-                {pulseUnavailable && (
-                  <SectionMessage
-                    appearance="warning"
-                    title="JSM unavailable"
-                  >
-                    <Text>{pulseUnavailable}</Text>
-                  </SectionMessage>
-                )}
-
-                {pulseBusy ? (
-                  <Inline space="space.100" alignBlock="center">
-                    <Spinner label="Loading post-launch pulse..." />
-                    <Text>Loading post-launch pulse...</Text>
-                  </Inline>
-                ) : !pulseUnavailable && !pulseData?.latest ? (
-                  <SectionMessage
-                    appearance="information"
-                    title="No pulse snapshot recorded"
-                  >
-                    <Text>
-                      Click Refresh Pulse to compare 7-day post-release JSM ticket volume against the 14-day pre-release baseline.
-                    </Text>
-                  </SectionMessage>
-                ) : pulseData?.latest ? (
-                  <Stack space="space.100">
-                    {pulseData.latest.alert && (
+                    {readinessStatus && (
                       <SectionMessage
-                        appearance="warning"
-                        title="Post-launch ticket spike detected"
+                        appearance={
+                          Array.isArray(readinessStatus.errors) &&
+                          readinessStatus.errors.length > 0
+                            ? 'warning'
+                            : 'success'
+                        }
+                        title="GTM task update"
                       >
                         <Text>
-                          {`Post-release JSM tickets (${pulseData.latest.postReleaseCount} over 7d, ${pulseData.latest.postDailyAvg}/day) exceeded the 14-day baseline (${pulseData.latest.baselineDailyAvg}/day, ratio ${pulseData.latest.ratio}x).`}
+                          {formatReadinessActionSummary(readinessStatus)}
                         </Text>
                       </SectionMessage>
                     )}
-                    <Inline space="space.100" alignBlock="center">
-                      <Lozenge
-                        appearance={
-                          pulseData.latest.alert ? 'removed' : 'success'
+                  </Stack>
+                </Box>
+
+                <Box xcss={cardStyle}>
+                  <Stack space="space.150">
+                    <Stack space="space.025">
+                      <Heading as="h3">Impact Items</Heading>
+                      <Text color="color.text.subtle">
+                        Engineering issues classified by deterministic rules; manual overrides persist across re-scans.
+                      </Text>
+                    </Stack>
+                    {impactError && (
+                      <SectionMessage appearance="error" title="Impact error">
+                        <Text>{impactError}</Text>
+                      </SectionMessage>
+                    )}
+                    {impactBusy ? (
+                      <Inline space="space.100" alignBlock="center">
+                        <Spinner label="Loading impact items..." />
+                        <Text>Loading impact items...</Text>
+                      </Inline>
+                    ) : impactItems.length === 0 ? (
+                      <SectionMessage
+                        appearance="information"
+                        title="No impact items recorded"
+                      >
+                        <Text>
+                          Click Scan Impact to classify issues in this release.
+                        </Text>
+                      </SectionMessage>
+                    ) : (
+                      <DynamicTable head={impactHead} rows={impactRows} />
+                    )}
+                  </Stack>
+                </Box>
+
+                <Box xcss={cardStyle}>
+                  <Stack space="space.150">
+                    <Stack space="space.025">
+                      <Heading as="h3">Readiness Breakdown</Heading>
+                      <Text color="color.text.subtle">
+                        Per-department checklists and linked Jira GTM execution tasks.
+                      </Text>
+                    </Stack>
+                    {readinessError && (
+                      <SectionMessage
+                        appearance="error"
+                        title="Readiness error"
+                      >
+                        <Text>{readinessError}</Text>
+                      </SectionMessage>
+                    )}
+                    {readinessBusy ? (
+                      <Inline space="space.100" alignBlock="center">
+                        <Spinner label="Loading readiness..." />
+                        <Text>Loading readiness...</Text>
+                      </Inline>
+                    ) : !readiness || readiness.byDepartment.length === 0 ? (
+                      <SectionMessage
+                        appearance="information"
+                        title="No customer-facing departments affected"
+                      >
+                        <Text>
+                          Mark at least one issue as customer-facing or run Scan Impact first.
+                        </Text>
+                      </SectionMessage>
+                    ) : (
+                      <Stack space="space.150">
+                        {readiness.byDepartment.map((dept) => (
+                          <Box key={dept.department} xcss={subCardStyle}>
+                            <Stack space="space.100">
+                              <Inline spread="space-between" alignBlock="center">
+                                <Text weight="semibold">
+                                  {capitalizeLabel(dept.department)}
+                                </Text>
+                                <Lozenge
+                                  appearance={colorToLozengeAppearance(
+                                    dept.color
+                                  )}
+                                >
+                                  {`${dept.scorePercent}% (${dept.done}/${dept.required})`}
+                                </Lozenge>
+                              </Inline>
+                              <ProgressBar
+                                appearance={
+                                  dept.scorePercent >= 100
+                                    ? 'success'
+                                    : 'default'
+                                }
+                                value={Math.min(
+                                  1,
+                                  Math.max(0, (dept.scorePercent ?? 0) / 100)
+                                )}
+                              />
+                              <Stack space="space.075">
+                                {dept.items.map((item) => (
+                                  <Inline
+                                    key={`${item.department}:${item.taskType}`}
+                                    space="space.100"
+                                    alignBlock="center"
+                                  >
+                                    <Lozenge
+                                      appearance={taskStatusToLozenge(
+                                        item.status
+                                      )}
+                                    >
+                                      {item.status}
+                                    </Lozenge>
+                                    <Text>{item.taskType}</Text>
+                                    {item.gtmIssueKey && (
+                                      <Tag
+                                        text={item.gtmIssueKey}
+                                        color="purpleLight"
+                                      />
+                                    )}
+                                  </Inline>
+                                ))}
+                              </Stack>
+                            </Stack>
+                          </Box>
+                        ))}
+                      </Stack>
+                    )}
+                  </Stack>
+                </Box>
+
+                <Box xcss={cardStyle}>
+                  <Stack space="space.150">
+                    <Inline spread="space-between" alignBlock="center">
+                      <Stack space="space.025">
+                        <Inline space="space.100" alignBlock="center">
+                          <Heading as="h3">Launch Assets</Heading>
+                          {assets.length > 0 && (
+                            <Lozenge
+                              appearance={
+                                approvedAssetCount === assets.length
+                                  ? 'success'
+                                  : 'moved'
+                              }
+                            >
+                              {`${approvedAssetCount}/${assets.length} approved`}
+                            </Lozenge>
+                          )}
+                        </Inline>
+                        <Text color="color.text.subtle">
+                          Role-based enablement drafts grounded in engineering source issue keys.
+                        </Text>
+                      </Stack>
+
+                      <ButtonGroup>
+                        <Button
+                          appearance="primary"
+                          isDisabled={assetsBusy}
+                          onClick={() => handleGenerateAssets(selectedLaunchId)}
+                        >
+                          Generate Assets
+                        </Button>
+                        <Button
+                          isDisabled={assetsBusy}
+                          onClick={() => handleExportMarkdown(selectedLaunchId)}
+                        >
+                          Export Markdown
+                        </Button>
+                      </ButtonGroup>
+                    </Inline>
+
+                    {assetsError && (
+                      <SectionMessage
+                        appearance="error"
+                        title="Launch assets error"
+                      >
+                        <Text>{assetsError}</Text>
+                      </SectionMessage>
+                    )}
+
+                    {assetsBusy ? (
+                      <Inline space="space.100" alignBlock="center">
+                        <Spinner label="Loading launch assets..." />
+                        <Text>Loading launch assets...</Text>
+                      </Inline>
+                    ) : assets.length === 0 ? (
+                      <SectionMessage
+                        appearance="information"
+                        title="No launch assets generated"
+                      >
+                        <Text>
+                          Click Generate Assets to create role-based Markdown drafts for this launch.
+                        </Text>
+                      </SectionMessage>
+                    ) : (
+                      <Stack space="space.150">
+                        {assets.map((asset, idx) => {
+                          const isEditing = editingAssetType === asset.type;
+                          const isApproved = asset.status === 'approved';
+                          const isExpanded =
+                            expandedAssets[asset.type] ?? idx === 0;
+                          const sources = Array.isArray(asset.sourceIssueKeys)
+                            ? asset.sourceIssueKeys
+                            : [];
+
+                          return (
+                            <Box key={asset.type} xcss={subCardStyle}>
+                              <Stack space="space.100">
+                                <Inline
+                                  spread="space-between"
+                                  alignBlock="center"
+                                >
+                                  <Inline space="space.100" alignBlock="center">
+                                    <Heading as="h4">
+                                      {getAssetRoleTitle(asset.type)}
+                                    </Heading>
+                                    <Lozenge
+                                      appearance={
+                                        isApproved ? 'success' : 'moved'
+                                      }
+                                    >
+                                      {asset.status ?? 'draft'}
+                                    </Lozenge>
+                                  </Inline>
+
+                                  <ButtonGroup>
+                                    <Button
+                                      appearance="subtle"
+                                      onClick={() =>
+                                        setExpandedAssets((prev) => ({
+                                          ...prev,
+                                          [asset.type]: !isExpanded,
+                                        }))
+                                      }
+                                    >
+                                      {isExpanded ? 'Hide Draft' : 'Show Draft'}
+                                    </Button>
+                                    <Button
+                                      isDisabled={assetsBusy}
+                                      onClick={() =>
+                                        handleToggleAssetApproval(asset)
+                                      }
+                                    >
+                                      {isApproved ? 'Unapprove' : 'Approve'}
+                                    </Button>
+                                    {!isEditing && (
+                                      <Button
+                                        isDisabled={assetsBusy}
+                                        onClick={() => {
+                                          setExpandedAssets((prev) => ({
+                                            ...prev,
+                                            [asset.type]: true,
+                                          }));
+                                          handleStartEditAsset(asset);
+                                        }}
+                                      >
+                                        Edit
+                                      </Button>
+                                    )}
+                                  </ButtonGroup>
+                                </Inline>
+
+                                {sources.length > 0 && (
+                                  <Inline space="space.075" alignBlock="center">
+                                    <Text color="color.text.subtle">
+                                      Sources:
+                                    </Text>
+                                    <TagGroup>
+                                      {sources.map((key) => (
+                                        <Tag
+                                          key={`${asset.type}-${key}`}
+                                          text={key}
+                                          color="blueLight"
+                                        />
+                                      ))}
+                                    </TagGroup>
+                                  </Inline>
+                                )}
+
+                                {isEditing ? (
+                                  <Stack space="space.100">
+                                    <TextArea
+                                      name={`asset-content-${asset.type}`}
+                                      value={assetDraftContent}
+                                      onChange={(e) =>
+                                        setAssetDraftContent(e.target.value)
+                                      }
+                                    />
+                                    <ButtonGroup>
+                                      <Button
+                                        appearance="primary"
+                                        isDisabled={assetsBusy}
+                                        onClick={() => handleSaveAsset(asset)}
+                                      >
+                                        Save
+                                      </Button>
+                                      <Button
+                                        isDisabled={assetsBusy}
+                                        onClick={handleCancelEditAsset}
+                                      >
+                                        Cancel
+                                      </Button>
+                                    </ButtonGroup>
+                                  </Stack>
+                                ) : (
+                                  isExpanded && (
+                                    <CodeBlock
+                                      language="markdown"
+                                      text={asset.content ?? ''}
+                                    />
+                                  )
+                                )}
+                              </Stack>
+                            </Box>
+                          );
+                        })}
+                      </Stack>
+                    )}
+
+                    {exportedMarkdown !== null && (
+                      <Box xcss={subCardStyle}>
+                        <Stack space="space.100">
+                          <Inline spread="space-between" alignBlock="center">
+                            <Heading as="h4">Exported Markdown Bundle</Heading>
+                            <Button
+                              appearance="subtle"
+                              onClick={() => setExportedMarkdown(null)}
+                            >
+                              Hide Export
+                            </Button>
+                          </Inline>
+                          <CodeBlock
+                            language="markdown"
+                            text={exportedMarkdown}
+                          />
+                        </Stack>
+                      </Box>
+                    )}
+                  </Stack>
+                </Box>
+
+                <Box xcss={cardStyle}>
+                  <Stack space="space.150">
+                    <Inline spread="space-between" alignBlock="center">
+                      <Stack space="space.025">
+                        <Heading as="h3">Affected Customers (JSM)</Heading>
+                        <Text color="color.text.subtle">
+                          Linked JSM customer requests grouped by organization with human-reviewed draft replies.
+                        </Text>
+                      </Stack>
+                      <Button
+                        appearance="primary"
+                        isDisabled={customersBusy}
+                        onClick={() =>
+                          handleScanAffectedCustomers(selectedLaunchId)
                         }
                       >
-                        {pulseData.latest.alert ? 'Spike Alert' : 'Normal'}
-                      </Lozenge>
-                      <Text>{`7d Tickets: ${pulseData.latest.postReleaseCount}`}</Text>
-                      <Text>{`14d Baseline Avg: ${pulseData.latest.baselineDailyAvg}/day`}</Text>
-                      <Text>{`7d Post Avg: ${pulseData.latest.postDailyAvg}/day`}</Text>
-                      <Text>{`Ratio: ${pulseData.latest.ratio}x`}</Text>
-                      <Text>{`Snapshot: ${pulseData.latest.date}`}</Text>
+                        Scan Affected Customers
+                      </Button>
                     </Inline>
+
+                    {customersError && (
+                      <SectionMessage
+                        appearance="error"
+                        title="Affected customers error"
+                      >
+                        <Text>{customersError}</Text>
+                      </SectionMessage>
+                    )}
+
+                    {customersUnavailable && (
+                      <SectionMessage
+                        appearance="warning"
+                        title="JSM unavailable"
+                      >
+                        <Text>{customersUnavailable}</Text>
+                      </SectionMessage>
+                    )}
+
+                    {customersBusy ? (
+                      <Inline space="space.100" alignBlock="center">
+                        <Spinner label="Loading affected customers..." />
+                        <Text>Loading affected customers...</Text>
+                      </Inline>
+                    ) : !customersUnavailable && customerGroups.length === 0 ? (
+                      <SectionMessage
+                        appearance="information"
+                        title="No affected customer requests recorded"
+                      >
+                        <Text>
+                          Click Scan Affected Customers to find linked JSM requests and generate draft fixed replies.
+                        </Text>
+                      </SectionMessage>
+                    ) : (
+                      <Stack space="space.150">
+                        {customerGroups.map((group) => (
+                          <Box key={group.organization} xcss={subCardStyle}>
+                            <Stack space="space.100">
+                              <Heading as="h4">
+                                {`${group.organization} (${group.count})`}
+                              </Heading>
+                              {group.requests.map((req) => {
+                                const isApproved =
+                                  req.replyStatus === 'approved';
+                                const sources = Array.isArray(
+                                  req.sourceIssueKeys
+                                )
+                                  ? req.sourceIssueKeys
+                                  : [];
+                                return (
+                                  <Stack
+                                    key={req.requestKey}
+                                    space="space.075"
+                                  >
+                                    <Inline
+                                      spread="space-between"
+                                      alignBlock="center"
+                                    >
+                                      <Inline
+                                        space="space.100"
+                                        alignBlock="center"
+                                      >
+                                        <Text weight="semibold">
+                                          {req.requestKey}
+                                        </Text>
+                                        <Lozenge
+                                          appearance={
+                                            isApproved ? 'success' : 'moved'
+                                          }
+                                        >
+                                          {req.replyStatus ?? 'draft'}
+                                        </Lozenge>
+                                        {req.reporter && (
+                                          <Text color="color.text.subtle">
+                                            {`Reporter: ${req.reporter}`}
+                                          </Text>
+                                        )}
+                                      </Inline>
+                                      <Button
+                                        isDisabled={customersBusy}
+                                        onClick={() =>
+                                          handleToggleCustomerReplyApproval(req)
+                                        }
+                                      >
+                                        {isApproved
+                                          ? 'Unapprove'
+                                          : 'Approve Reply'}
+                                      </Button>
+                                    </Inline>
+                                    {sources.length > 0 && (
+                                      <TagGroup>
+                                        {sources.map((key) => (
+                                          <Tag
+                                            key={`${req.requestKey}-${key}`}
+                                            text={key}
+                                            color="blueLight"
+                                          />
+                                        ))}
+                                      </TagGroup>
+                                    )}
+                                    <CodeBlock
+                                      language="markdown"
+                                      text={req.replyDraft ?? ''}
+                                    />
+                                  </Stack>
+                                );
+                              })}
+                            </Stack>
+                          </Box>
+                        ))}
+                      </Stack>
+                    )}
                   </Stack>
-                ) : null}
+                </Box>
+
+                <Box xcss={cardStyle}>
+                  <Stack space="space.150">
+                    <Inline spread="space-between" alignBlock="center">
+                      <Stack space="space.025">
+                        <Heading as="h3">Post-Launch Pulse (7d vs 14d)</Heading>
+                        <Text color="color.text.subtle">
+                          Compares 7-day post-release JSM ticket volume against the 14-day pre-release baseline.
+                        </Text>
+                      </Stack>
+                      <Button
+                        appearance="primary"
+                        isDisabled={pulseBusy}
+                        onClick={() => handleRefreshPulse(selectedLaunchId)}
+                      >
+                        Refresh Pulse
+                      </Button>
+                    </Inline>
+
+                    {pulseError && (
+                      <SectionMessage appearance="error" title="Pulse error">
+                        <Text>{pulseError}</Text>
+                      </SectionMessage>
+                    )}
+
+                    {pulseUnavailable && (
+                      <SectionMessage
+                        appearance="warning"
+                        title="JSM unavailable"
+                      >
+                        <Text>{pulseUnavailable}</Text>
+                      </SectionMessage>
+                    )}
+
+                    {pulseBusy ? (
+                      <Inline space="space.100" alignBlock="center">
+                        <Spinner label="Loading post-launch pulse..." />
+                        <Text>Loading post-launch pulse...</Text>
+                      </Inline>
+                    ) : !pulseUnavailable && !pulseData?.latest ? (
+                      <SectionMessage
+                        appearance="information"
+                        title="No pulse snapshot recorded"
+                      >
+                        <Text>
+                          Click Refresh Pulse to compare 7-day post-release JSM ticket volume against the 14-day pre-release baseline.
+                        </Text>
+                      </SectionMessage>
+                    ) : pulseData?.latest ? (
+                      <Stack space="space.150">
+                        {pulseData.latest.alert && (
+                          <SectionMessage
+                            appearance="warning"
+                            title="Post-launch ticket spike detected"
+                          >
+                            <Text>
+                              {`Post-release JSM tickets (${pulseData.latest.postReleaseCount} over 7d, ${pulseData.latest.postDailyAvg}/day) exceeded the 14-day baseline (${pulseData.latest.baselineDailyAvg}/day, ratio ${pulseData.latest.ratio}x).`}
+                            </Text>
+                          </SectionMessage>
+                        )}
+                        <Inline space="space.150" shouldWrap>
+                          <Box xcss={subCardStyle}>
+                            <Stack space="space.050">
+                              <Text color="color.text.subtle">Status</Text>
+                              <Lozenge
+                                appearance={
+                                  pulseData.latest.alert ? 'removed' : 'success'
+                                }
+                                isBold
+                              >
+                                {pulseData.latest.alert
+                                  ? 'Spike Alert'
+                                  : 'Normal'}
+                              </Lozenge>
+                            </Stack>
+                          </Box>
+                          <Box xcss={subCardStyle}>
+                            <Stack space="space.050">
+                              <Text color="color.text.subtle">7d Tickets</Text>
+                              <Text weight="semibold">
+                                {String(pulseData.latest.postReleaseCount)}
+                              </Text>
+                            </Stack>
+                          </Box>
+                          <Box xcss={subCardStyle}>
+                            <Stack space="space.050">
+                              <Text color="color.text.subtle">
+                                14d Baseline Avg
+                              </Text>
+                              <Text weight="semibold">
+                                {`${pulseData.latest.baselineDailyAvg}/day`}
+                              </Text>
+                            </Stack>
+                          </Box>
+                          <Box xcss={subCardStyle}>
+                            <Stack space="space.050">
+                              <Text color="color.text.subtle">7d Post Avg</Text>
+                              <Text weight="semibold">
+                                {`${pulseData.latest.postDailyAvg}/day`}
+                              </Text>
+                            </Stack>
+                          </Box>
+                          <Box xcss={subCardStyle}>
+                            <Stack space="space.050">
+                              <Text color="color.text.subtle">Ratio</Text>
+                              <Text weight="semibold">
+                                {`${pulseData.latest.ratio}x`}
+                              </Text>
+                            </Stack>
+                          </Box>
+                          <Box xcss={subCardStyle}>
+                            <Stack space="space.050">
+                              <Text color="color.text.subtle">Snapshot</Text>
+                              <Text weight="semibold">
+                                {pulseData.latest.date}
+                              </Text>
+                            </Stack>
+                          </Box>
+                        </Inline>
+                      </Stack>
+                    ) : null}
+                  </Stack>
+                </Box>
               </Stack>
             )}
           </Stack>
         </TabPanel>
 
         <TabPanel>
-          <Stack space="space.150">
-            <Heading as="h2">Settings</Heading>
-            {settingsError && (
-              <SectionMessage appearance="error" title="Settings error">
-                <Text>{settingsError}</Text>
-              </SectionMessage>
-            )}
-            {settingsSaved && (
-              <SectionMessage appearance="success" title="Settings saved">
-                <Text>Launch Control settings were updated.</Text>
-              </SectionMessage>
-            )}
-            <Label labelFor="watchedProjects">
-              Watched Projects (comma-separated)
-            </Label>
-            <Textfield
-              id="watchedProjects"
-              name="watchedProjects"
-              value={watchedProjectsInput}
-              onChange={(e) => setWatchedProjectsInput(e.target.value)}
-              placeholder="e.g. APP, CORE"
-            />
-            <Label labelFor="gtmProjectKey">GTM Project Key</Label>
-            <Textfield
-              id="gtmProjectKey"
-              name="gtmProjectKey"
-              value={gtmProjectKey}
-              onChange={(e) => setGtmProjectKey(e.target.value)}
-              placeholder="GTM"
-            />
-            <Label labelFor="departments">Departments (comma-separated)</Label>
-            <Textfield
-              id="departments"
-              name="departments"
-              value={departmentsInput}
-              onChange={(e) => setDepartmentsInput(e.target.value)}
-              placeholder="support, sales, marketing, docs, legal"
-            />
-            <Label labelFor="lookaheadDays">Lookahead Days</Label>
-            <Textfield
-              id="lookaheadDays"
-              name="lookaheadDays"
-              value={lookaheadDays}
-              onChange={(e) => setLookaheadDays(e.target.value)}
-              placeholder="14"
-            />
-            <Label labelFor="redDays">Red Threshold (days)</Label>
-            <Textfield
-              id="redDays"
-              name="redDays"
-              value={redDays}
-              onChange={(e) => setRedDays(e.target.value)}
-              placeholder="3"
-            />
-            <Label labelFor="yellowDays">Yellow Threshold (days)</Label>
-            <Textfield
-              id="yellowDays"
-              name="yellowDays"
-              value={yellowDays}
-              onChange={(e) => setYellowDays(e.target.value)}
-              placeholder="7"
-            />
-            <Inline space="space.100" alignBlock="center">
-              <Button
-                appearance="primary"
-                isDisabled={settingsBusy}
-                onClick={handleSaveSettings}
-              >
-                Save Settings
-              </Button>
-              {settingsBusy && <Spinner label="Saving settings..." />}
-            </Inline>
+          <Stack space="space.200">
+            <Box xcss={cardStyle}>
+              <Stack space="space.150">
+                <Stack space="space.025">
+                  <Heading as="h2">Workspace Settings</Heading>
+                  <Text color="color.text.subtle">
+                    Configure watched engineering projects, GTM target project, departments, and readiness thresholds.
+                  </Text>
+                </Stack>
+                {settingsError && (
+                  <SectionMessage appearance="error" title="Settings error">
+                    <Text>{settingsError}</Text>
+                  </SectionMessage>
+                )}
+                {settingsSaved && (
+                  <SectionMessage appearance="success" title="Settings saved">
+                    <Text>Launch Control settings were updated.</Text>
+                  </SectionMessage>
+                )}
+                <Stack space="space.100">
+                  <Label labelFor="watchedProjects">
+                    Watched Projects (comma-separated)
+                  </Label>
+                  <Textfield
+                    id="watchedProjects"
+                    name="watchedProjects"
+                    value={watchedProjectsInput}
+                    onChange={(e) => setWatchedProjectsInput(e.target.value)}
+                    placeholder="e.g. APP, CORE"
+                  />
+                  <Label labelFor="gtmProjectKey">GTM Project Key</Label>
+                  <Textfield
+                    id="gtmProjectKey"
+                    name="gtmProjectKey"
+                    value={gtmProjectKey}
+                    onChange={(e) => setGtmProjectKey(e.target.value)}
+                    placeholder="GTM"
+                  />
+                  <Label labelFor="departments">
+                    Departments (comma-separated)
+                  </Label>
+                  <Textfield
+                    id="departments"
+                    name="departments"
+                    value={departmentsInput}
+                    onChange={(e) => setDepartmentsInput(e.target.value)}
+                    placeholder="support, sales, marketing, docs, legal"
+                  />
+                </Stack>
 
-            <Heading as="h3">Demo Data (F10)</Heading>
-            <Text>
-              Seed sample Jira versions, issues, readiness checklists, and launch assets for a one-click demo, or reset all demo data cleanly.
-            </Text>
-            {demoError && (
-              <SectionMessage appearance="error" title="Demo data error">
-                <Text>{demoError}</Text>
-              </SectionMessage>
-            )}
-            {demoResult && (
-              <SectionMessage
-                appearance="success"
-                title={
-                  demoResult.action === 'seed'
-                    ? 'Demo data seeded'
-                    : 'Demo data reset'
-                }
-              >
-                <Text>{formatDemoResultSummary(demoResult)}</Text>
-              </SectionMessage>
-            )}
-            <Inline space="space.100" alignBlock="center">
-              <ButtonGroup>
-                <Button
-                  appearance="primary"
-                  isDisabled={demoBusy || settingsBusy}
-                  onClick={handleSeedDemo}
-                >
-                  Seed Demo Data
-                </Button>
-                <Button
-                  appearance="danger"
-                  isDisabled={demoBusy || settingsBusy}
-                  onClick={handleResetDemo}
-                >
-                  Reset Demo Data
-                </Button>
-              </ButtonGroup>
-              {demoBusy && <Spinner label="Running demo data action..." />}
-            </Inline>
-            {demoResult && (
-              <CodeBlock
-                language="json"
-                text={JSON.stringify(demoResult.data, null, 2)}
-              />
-            )}
+                <Inline space="space.200" shouldWrap>
+                  <Stack space="space.050">
+                    <Label labelFor="lookaheadDays">Lookahead Days</Label>
+                    <Textfield
+                      id="lookaheadDays"
+                      name="lookaheadDays"
+                      value={lookaheadDays}
+                      onChange={(e) => setLookaheadDays(e.target.value)}
+                      placeholder="14"
+                    />
+                  </Stack>
+                  <Stack space="space.050">
+                    <Label labelFor="redDays">Red Threshold (days)</Label>
+                    <Textfield
+                      id="redDays"
+                      name="redDays"
+                      value={redDays}
+                      onChange={(e) => setRedDays(e.target.value)}
+                      placeholder="3"
+                    />
+                  </Stack>
+                  <Stack space="space.050">
+                    <Label labelFor="yellowDays">Yellow Threshold (days)</Label>
+                    <Textfield
+                      id="yellowDays"
+                      name="yellowDays"
+                      value={yellowDays}
+                      onChange={(e) => setYellowDays(e.target.value)}
+                      placeholder="7"
+                    />
+                  </Stack>
+                </Inline>
+
+                <Inline space="space.100" alignBlock="center">
+                  <Button
+                    appearance="primary"
+                    isDisabled={settingsBusy}
+                    onClick={handleSaveSettings}
+                  >
+                    Save Settings
+                  </Button>
+                  {settingsBusy && <Spinner label="Saving settings..." />}
+                </Inline>
+              </Stack>
+            </Box>
+
+            <Box xcss={cardStyle}>
+              <Stack space="space.150">
+                <Stack space="space.025">
+                  <Heading as="h3">Demo Data (F10)</Heading>
+                  <Text color="color.text.subtle">
+                    Seed sample Jira versions, issues, readiness checklists, and launch assets for a one-click demo, or reset all demo data cleanly.
+                  </Text>
+                </Stack>
+                {demoError && (
+                  <SectionMessage appearance="error" title="Demo data error">
+                    <Text>{demoError}</Text>
+                  </SectionMessage>
+                )}
+                {demoResult && (
+                  <SectionMessage
+                    appearance="success"
+                    title={
+                      demoResult.action === 'seed'
+                        ? 'Demo data seeded'
+                        : 'Demo data reset'
+                    }
+                  >
+                    <Text>{formatDemoResultSummary(demoResult)}</Text>
+                  </SectionMessage>
+                )}
+                <Inline space="space.100" alignBlock="center">
+                  <ButtonGroup>
+                    <Button
+                      appearance="primary"
+                      isDisabled={demoBusy || settingsBusy}
+                      onClick={handleSeedDemo}
+                    >
+                      Seed Demo Data
+                    </Button>
+                    <Button
+                      appearance="danger"
+                      isDisabled={demoBusy || settingsBusy}
+                      onClick={handleResetDemo}
+                    >
+                      Reset Demo Data
+                    </Button>
+                  </ButtonGroup>
+                  {demoBusy && <Spinner label="Running demo data action..." />}
+                </Inline>
+              </Stack>
+            </Box>
           </Stack>
         </TabPanel>
       </Tabs>
