@@ -16,6 +16,7 @@ export const ASSET_TYPES = [
   'legal-note',
 ];
 export const ASSET_STATUSES = ['draft', 'approved'];
+export const REPLY_STATUSES = ['draft', 'approved'];
 
 const LAUNCHES_INDEX_KEY = 'launches:index';
 
@@ -51,6 +52,24 @@ function normalizeBoolean(value, fieldName, fallback) {
     throw new Error(`${fieldName} must be a boolean`);
   }
   return value;
+}
+
+function normalizeNonNegativeNumber(value, fieldName, fallback = 0) {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new Error(`${fieldName} must be a non-negative number`);
+  }
+  return value;
+}
+
+function normalizeDateString(value, fieldName) {
+  const date = requireNonEmptyString(value, fieldName);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error(`${fieldName} must be in YYYY-MM-DD format`);
+  }
+  return date;
 }
 
 function normalizeStringArray(value, fieldName, fallback = []) {
@@ -153,7 +172,13 @@ export async function listLaunches(kvsImpl = kvs) {
   return records.filter(Boolean);
 }
 
-const SCOPED_ENTITY_PREFIXES = ['impact', 'readiness', 'asset'];
+const SCOPED_ENTITY_PREFIXES = [
+  'impact',
+  'readiness',
+  'asset',
+  'affected-request',
+  'pulse-snapshot',
+];
 
 /**
  * Sanitize a string into a valid Forge KVS key (allowed: a-zA-Z0-9:._-).
@@ -360,3 +385,93 @@ const assetRepository = createScopedLaunchRepository({
 
 export const upsertAsset = assetRepository.upsert;
 export const listAssets = assetRepository.listByLaunch;
+
+const affectedRequestRepository = createScopedLaunchRepository({
+  entityName: 'AffectedRequest',
+  keyPrefix: 'affected-request',
+  getItemId(input) {
+    return requireNonEmptyString(input.requestKey, 'requestKey');
+  },
+  normalizeRecord(input, existing, launchId) {
+    let replyDraft = existing?.replyDraft ?? '';
+    if (input.replyDraft !== undefined) {
+      if (typeof input.replyDraft !== 'string') {
+        throw new Error('replyDraft must be a string');
+      }
+      replyDraft = input.replyDraft;
+    }
+
+    return {
+      launchId,
+      requestKey: requireNonEmptyString(input.requestKey, 'requestKey'),
+      organization: normalizeOptionalString(
+        input.organization,
+        'organization',
+        existing?.organization ?? null
+      ),
+      reporter: normalizeOptionalString(
+        input.reporter,
+        'reporter',
+        existing?.reporter ?? null
+      ),
+      sourceIssueKeys: normalizeStringArray(
+        input.sourceIssueKeys,
+        'sourceIssueKeys',
+        existing?.sourceIssueKeys ?? []
+      ),
+      replyDraft,
+      replyStatus: normalizeEnum(
+        input.replyStatus,
+        REPLY_STATUSES,
+        'replyStatus',
+        existing?.replyStatus ?? 'draft'
+      ),
+    };
+  },
+});
+
+export const upsertAffectedRequest = affectedRequestRepository.upsert;
+export const listAffectedRequests = affectedRequestRepository.listByLaunch;
+
+const pulseSnapshotRepository = createScopedLaunchRepository({
+  entityName: 'PulseSnapshot',
+  keyPrefix: 'pulse-snapshot',
+  getItemId(input) {
+    return normalizeDateString(input.date, 'date');
+  },
+  normalizeRecord(input, existing, launchId) {
+    return {
+      launchId,
+      date: normalizeDateString(input.date, 'date'),
+      postReleaseCount: normalizeNonNegativeNumber(
+        input.postReleaseCount,
+        'postReleaseCount',
+        existing?.postReleaseCount ?? 0
+      ),
+      baselineCount: normalizeNonNegativeNumber(
+        input.baselineCount,
+        'baselineCount',
+        existing?.baselineCount ?? 0
+      ),
+      baselineDailyAvg: normalizeNonNegativeNumber(
+        input.baselineDailyAvg,
+        'baselineDailyAvg',
+        existing?.baselineDailyAvg ?? 0
+      ),
+      postDailyAvg: normalizeNonNegativeNumber(
+        input.postDailyAvg,
+        'postDailyAvg',
+        existing?.postDailyAvg ?? 0
+      ),
+      ratio: normalizeNonNegativeNumber(
+        input.ratio,
+        'ratio',
+        existing?.ratio ?? 0
+      ),
+      alert: normalizeBoolean(input.alert, 'alert', existing?.alert ?? false),
+    };
+  },
+});
+
+export const upsertPulseSnapshot = pulseSnapshotRepository.upsert;
+export const listPulseSnapshots = pulseSnapshotRepository.listByLaunch;

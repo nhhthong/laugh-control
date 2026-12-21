@@ -39,7 +39,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - e4-ui: R2.3. done (#19). #20 Readiness Board UI, #21 jira:issuePanel.
 - e5-assets: R3.1, R3.2. done (#23). #24 Asset generator & approval, #25 Assets UI & Markdown export.
 - e6-rovo-agent: R4.1, R4.2. done (#27). #28 4 Rovo actions, #29 Launch Copilot prompt & starters.
-- e7-jsm: R5.1, R5.2. cut (#35). #36, #37.
+- e7-jsm: R5.1, R5.2. done (#35). #36 F8 Affected JSM customers & draft replies, #37 F9 Post-Launch Pulse (7d vs 14d).
 - e8-demo-data: R6.1. done (#31). #32 Idempotent demo seeder/reset, #33 Demo UI controls.
 - e9-release: R0.3, R6.2, R6.3. waits on O-6.
 

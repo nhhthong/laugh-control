@@ -68,6 +68,14 @@ export const DEMO_RESOLVERS = {
   resetDemoData: 'resetDemoData',
 };
 
+export const JSM_RESOLVERS = {
+  scanAffectedCustomers: 'scanAffectedCustomers',
+  listAffectedCustomers: 'listAffectedCustomers',
+  approveCustomerReply: 'approveCustomerReply',
+  getLaunchPulse: 'getLaunchPulse',
+  refreshLaunchPulse: 'refreshLaunchPulse',
+};
+
 const COLOR_TO_LOZENGE = {
   green: 'success',
   yellow: 'moved',
@@ -146,6 +154,16 @@ function App() {
   const [editingAssetType, setEditingAssetType] = useState(null);
   const [assetDraftContent, setAssetDraftContent] = useState('');
   const [exportedMarkdown, setExportedMarkdown] = useState(null);
+
+  const [customerGroups, setCustomerGroups] = useState([]);
+  const [customersBusy, setCustomersBusy] = useState(false);
+  const [customersError, setCustomersError] = useState(null);
+  const [customersUnavailable, setCustomersUnavailable] = useState(null);
+
+  const [pulseData, setPulseData] = useState(null);
+  const [pulseBusy, setPulseBusy] = useState(false);
+  const [pulseError, setPulseError] = useState(null);
+  const [pulseUnavailable, setPulseUnavailable] = useState(null);
 
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoError, setDemoError] = useState(null);
@@ -243,32 +261,49 @@ function App() {
     setImpactBusy(true);
     setReadinessBusy(true);
     setAssetsBusy(true);
+    setCustomersBusy(true);
+    setPulseBusy(true);
     setImpactError(null);
     setReadinessError(null);
     setReadinessStatus(null);
     setAssetsError(null);
+    setCustomersError(null);
+    setCustomersUnavailable(null);
+    setPulseError(null);
+    setPulseUnavailable(null);
     setEditingAssetType(null);
     setAssetDraftContent('');
     setExportedMarkdown(null);
 
     try {
-      const [items, summary, launchAssets] = await Promise.all([
-        invoke(IMPACT_RESOLVERS.listLaunchImpact, { launchId }),
-        invoke(READINESS_RESOLVERS.getLaunchReadiness, { launchId }),
-        invoke(ASSET_RESOLVERS.listLaunchAssets, { launchId }),
-      ]);
+      const [items, summary, launchAssets, affectedCustomers, launchPulse] =
+        await Promise.all([
+          invoke(IMPACT_RESOLVERS.listLaunchImpact, { launchId }),
+          invoke(READINESS_RESOLVERS.getLaunchReadiness, { launchId }),
+          invoke(ASSET_RESOLVERS.listLaunchAssets, { launchId }),
+          invoke(JSM_RESOLVERS.listAffectedCustomers, { launchId }),
+          invoke(JSM_RESOLVERS.getLaunchPulse, { launchId }),
+        ]);
       setImpactItems(Array.isArray(items) ? items : []);
       setReadiness(summary ?? null);
       setAssets(Array.isArray(launchAssets) ? launchAssets : []);
+      setCustomerGroups(
+        Array.isArray(affectedCustomers?.groups) ? affectedCustomers.groups : []
+      );
+      setPulseData(launchPulse ?? null);
     } catch (err) {
       const message = err?.message || String(err);
       setImpactError(message);
       setReadinessError(message);
       setAssetsError(message);
+      setCustomersError(message);
+      setPulseError(message);
     } finally {
       setImpactBusy(false);
       setReadinessBusy(false);
       setAssetsBusy(false);
+      setCustomersBusy(false);
+      setPulseBusy(false);
     }
   }
 
@@ -434,6 +469,80 @@ function App() {
       setAssetsError(err?.message || String(err));
     } finally {
       setAssetsBusy(false);
+    }
+  }
+
+  async function handleScanAffectedCustomers(launchId) {
+    if (!launchId) {
+      return;
+    }
+    setCustomersBusy(true);
+    setCustomersError(null);
+    setCustomersUnavailable(null);
+    try {
+      const res = await invoke(JSM_RESOLVERS.scanAffectedCustomers, {
+        launchId,
+      });
+      if (res?.status === 'unavailable') {
+        setCustomersUnavailable(
+          res.message || 'Jira Service Management is unavailable on this site.'
+        );
+        setCustomerGroups([]);
+      } else {
+        setCustomerGroups(Array.isArray(res?.groups) ? res.groups : []);
+      }
+    } catch (err) {
+      setCustomersError(err?.message || String(err));
+    } finally {
+      setCustomersBusy(false);
+    }
+  }
+
+  async function handleToggleCustomerReplyApproval(req) {
+    setCustomersBusy(true);
+    setCustomersError(null);
+    try {
+      const updated = await invoke(JSM_RESOLVERS.approveCustomerReply, {
+        launchId: req.launchId,
+        requestKey: req.requestKey,
+        approved: req.replyStatus !== 'approved',
+      });
+      setCustomerGroups((prev) =>
+        prev.map((group) => ({
+          ...group,
+          requests: group.requests.map((existing) =>
+            existing.requestKey === req.requestKey ? updated : existing
+          ),
+        }))
+      );
+    } catch (err) {
+      setCustomersError(err?.message || String(err));
+    } finally {
+      setCustomersBusy(false);
+    }
+  }
+
+  async function handleRefreshPulse(launchId) {
+    if (!launchId) {
+      return;
+    }
+    setPulseBusy(true);
+    setPulseError(null);
+    setPulseUnavailable(null);
+    try {
+      const res = await invoke(JSM_RESOLVERS.refreshLaunchPulse, { launchId });
+      if (res?.status === 'unavailable') {
+        setPulseUnavailable(
+          res.message || 'Jira Service Management is unavailable on this site.'
+        );
+        setPulseData(null);
+      } else {
+        setPulseData(res ?? null);
+      }
+    } catch (err) {
+      setPulseError(err?.message || String(err));
+    } finally {
+      setPulseBusy(false);
     }
   }
 
@@ -973,6 +1082,166 @@ function App() {
                     <CodeBlock language="markdown" text={exportedMarkdown} />
                   </Stack>
                 )}
+
+                <Heading as="h3">Affected Customers (JSM)</Heading>
+                <ButtonGroup>
+                  <Button
+                    appearance="primary"
+                    isDisabled={customersBusy}
+                    onClick={() =>
+                      handleScanAffectedCustomers(selectedLaunchId)
+                    }
+                  >
+                    Scan Affected Customers
+                  </Button>
+                </ButtonGroup>
+
+                {customersError && (
+                  <SectionMessage
+                    appearance="error"
+                    title="Affected customers error"
+                  >
+                    <Text>{customersError}</Text>
+                  </SectionMessage>
+                )}
+
+                {customersUnavailable && (
+                  <SectionMessage
+                    appearance="warning"
+                    title="JSM unavailable"
+                  >
+                    <Text>{customersUnavailable}</Text>
+                  </SectionMessage>
+                )}
+
+                {customersBusy ? (
+                  <Inline space="space.100" alignBlock="center">
+                    <Spinner label="Loading affected customers..." />
+                    <Text>Loading affected customers...</Text>
+                  </Inline>
+                ) : !customersUnavailable && customerGroups.length === 0 ? (
+                  <SectionMessage
+                    appearance="information"
+                    title="No affected customer requests recorded"
+                  >
+                    <Text>
+                      Click Scan Affected Customers to find linked JSM requests and generate draft fixed replies.
+                    </Text>
+                  </SectionMessage>
+                ) : (
+                  <Stack space="space.150">
+                    {customerGroups.map((group) => (
+                      <Stack key={group.organization} space="space.100">
+                        <Heading as="h4">
+                          {`${group.organization} (${group.count})`}
+                        </Heading>
+                        {group.requests.map((req) => {
+                          const isApproved = req.replyStatus === 'approved';
+                          const sourcesText = req.sourceIssueKeys?.length
+                            ? req.sourceIssueKeys.join(', ')
+                            : 'None';
+                          return (
+                            <Stack key={req.requestKey} space="space.075">
+                              <Inline space="space.100" alignBlock="center">
+                                <Text>{req.requestKey}</Text>
+                                <Lozenge
+                                  appearance={isApproved ? 'success' : 'moved'}
+                                >
+                                  {req.replyStatus ?? 'draft'}
+                                </Lozenge>
+                                {req.reporter && (
+                                  <Text>{`Reporter: ${req.reporter}`}</Text>
+                                )}
+                                <Text>{`Issues: ${sourcesText}`}</Text>
+                                <Button
+                                  isDisabled={customersBusy}
+                                  onClick={() =>
+                                    handleToggleCustomerReplyApproval(req)
+                                  }
+                                >
+                                  {isApproved ? 'Unapprove' : 'Approve Reply'}
+                                </Button>
+                              </Inline>
+                              <CodeBlock
+                                language="markdown"
+                                text={req.replyDraft ?? ''}
+                              />
+                            </Stack>
+                          );
+                        })}
+                      </Stack>
+                    ))}
+                  </Stack>
+                )}
+
+                <Heading as="h3">Post-Launch Pulse (7d vs 14d)</Heading>
+                <ButtonGroup>
+                  <Button
+                    appearance="primary"
+                    isDisabled={pulseBusy}
+                    onClick={() => handleRefreshPulse(selectedLaunchId)}
+                  >
+                    Refresh Pulse
+                  </Button>
+                </ButtonGroup>
+
+                {pulseError && (
+                  <SectionMessage appearance="error" title="Pulse error">
+                    <Text>{pulseError}</Text>
+                  </SectionMessage>
+                )}
+
+                {pulseUnavailable && (
+                  <SectionMessage
+                    appearance="warning"
+                    title="JSM unavailable"
+                  >
+                    <Text>{pulseUnavailable}</Text>
+                  </SectionMessage>
+                )}
+
+                {pulseBusy ? (
+                  <Inline space="space.100" alignBlock="center">
+                    <Spinner label="Loading post-launch pulse..." />
+                    <Text>Loading post-launch pulse...</Text>
+                  </Inline>
+                ) : !pulseUnavailable && !pulseData?.latest ? (
+                  <SectionMessage
+                    appearance="information"
+                    title="No pulse snapshot recorded"
+                  >
+                    <Text>
+                      Click Refresh Pulse to compare 7-day post-release JSM ticket volume against the 14-day pre-release baseline.
+                    </Text>
+                  </SectionMessage>
+                ) : pulseData?.latest ? (
+                  <Stack space="space.100">
+                    {pulseData.latest.alert && (
+                      <SectionMessage
+                        appearance="warning"
+                        title="Post-launch ticket spike detected"
+                      >
+                        <Text>
+                          {`Post-release JSM tickets (${pulseData.latest.postReleaseCount} over 7d, ${pulseData.latest.postDailyAvg}/day) exceeded the 14-day baseline (${pulseData.latest.baselineDailyAvg}/day, ratio ${pulseData.latest.ratio}x).`}
+                        </Text>
+                      </SectionMessage>
+                    )}
+                    <Inline space="space.100" alignBlock="center">
+                      <Lozenge
+                        appearance={
+                          pulseData.latest.alert ? 'removed' : 'success'
+                        }
+                      >
+                        {pulseData.latest.alert ? 'Spike Alert' : 'Normal'}
+                      </Lozenge>
+                      <Text>{`7d Tickets: ${pulseData.latest.postReleaseCount}`}</Text>
+                      <Text>{`14d Baseline Avg: ${pulseData.latest.baselineDailyAvg}/day`}</Text>
+                      <Text>{`7d Post Avg: ${pulseData.latest.postDailyAvg}/day`}</Text>
+                      <Text>{`Ratio: ${pulseData.latest.ratio}x`}</Text>
+                      <Text>{`Snapshot: ${pulseData.latest.date}`}</Text>
+                    </Inline>
+                  </Stack>
+                ) : null}
               </Stack>
             )}
           </Stack>

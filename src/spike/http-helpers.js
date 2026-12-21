@@ -34,3 +34,11 @@ export function extractProjectKey(event) {
     null
   );
 }
+
+export function getHttpStatus(response) {
+  return typeof response?.status === 'number' ? response.status : null;
+}
+
+export function isOkResponse(response, httpStatus) {
+  return httpStatus === 200 || response?.ok === true;
+}
