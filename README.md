@@ -4,79 +4,65 @@
 
 # Launch Control
 
-**Release readiness and Go-To-Market (GTM) launch orchestration for Jira business teams, powered by Forge and Rovo.**
+Launch Control is a Jira Forge app and Rovo agent for release readiness across business teams. It is built for Atlassian Codegeist 2026 under **Apps for Business Teams** and the **Best Agents** bonus category.
 
-Built for **Atlassian Codegeist 2026** (*Apps for Business Teams* + *Best Agents* bonus).
+## The problem
 
----
+Engineering plans releases around Jira Fix Versions, but Support, Sales, Marketing, Docs, and Legal still hear about customer-facing changes late. In Appcues and Navattic's State of Product Launches survey, 56% of customer-facing teams learn about releases right before or after launch, and 59% say sales and customer success enablement is where they fall furthest behind.
 
-## Why Launch Control
+Most release apps on Jira focus on engineering release notes or CI/CD gates. Launch Control starts from the other side: a readiness board grouped by business department, showing how many days remain until release, which teams still have open tasks, what enablement drafts are approved, and whether support tickets spike after launch.
 
-Engineering ships on Jira versions, while business teams—**Support, Sales, Marketing, Docs, and Legal**—still learn about customer-facing changes late. According to Appcues & Navattic's State of Product Launches, **56%** of customer-facing teams learn about releases right before or after launch, and **59%** say sales/CS enablement is where they fall furthest behind.
+## What it does
 
-**Launch Control** turns Jira Fix Versions into a live business-team readiness board:
-- **Release Radar (`F1`)**: Watches Jira projects via version lifecycle triggers (`created`, `updated`, `released`), a daily scheduled scan, and an on-demand **Check now** button.
-- **Impact Classification (`F2`)**: Classifies issues in each release into customer-facing vs. internal and affected departments using deterministic rules (labels, components, issue types, keywords) with per-issue manual overrides preserved across re-scans.
-- **Department Readiness Board (`F3`)**: Computes per-department and overall readiness percentages with T-minus countdown color coding (`red` / `yellow` / `green` based on configurable day thresholds).
-- **Idempotent GTM Tasks & Issue Panel (`F4`)**: Creates missing business tasks in a target Jira project, links them back to engineering source issues, syncs Jira status back to readiness scores, and surfaces launch context in a `jira:issuePanel`.
-- **Role-Based Launch Assets & Markdown Export (`F5`)**: Generates draft enablement kits (`faq`, `kb`, `talk-track`, `email`, `brief`, and conditional `legal-note`) grounded with exact `sourceIssueKeys`, supports inline editing and `draft → approved` review, and exports a single compiled Markdown bundle.
-- **Rovo Agent — Launch Copilot (`F6`)**: Answers readiness questions, lists missing department tasks, creates missing GTM tasks on request, and saves tailored asset drafts directly from Rovo Chat—never auto-sending external messages.
-- **JSM Post-Launch Loop (`F8` & `F9`)**: Identifies affected Jira Service Management customer requests grouped by organization with draft "fixed" replies (human-reviewed, never auto-sent), and tracks 7-day post-release ticket volume against a 14-day pre-release baseline with automatic spike alerts (`>= 1.5x`).
-- **One-Click Demo Data (`F10`)**: Idempotent **Seed Demo Data** and **Reset Demo Data** controls using the `lc-demo` label so judges can evaluate the entire workflow on any Jira site in under 30 seconds.
+- **Release radar (`F1`)** watches configured Jira projects through version lifecycle triggers (`created`, `updated`, `released`), a daily scheduled scan, and a manual **Check now** button.
+- **Impact classification (`F2`)** runs deterministic rules over labels, components, issue types, and keywords to mark each issue as customer-facing or internal and tag affected departments. Manual overrides stay intact across re-scans.
+- **Readiness board (`F3`)** scores each department and the overall launch, color-coding releases as green, yellow, or red from configurable T-minus day thresholds.
+- **GTM tasks and issue panel (`F4`)** creates missing business tasks in your target Jira project without duplicates, links them to engineering source issues, syncs Jira completion statuses back into readiness scores, and shows launch context inside a `jira:issuePanel`.
+- **Launch assets and Markdown export (`F5`)** builds draft enablement docs (`faq`, `kb`, `talk-track`, `email`, `brief`, and a conditional `legal-note`) that cite the exact engineering `sourceIssueKeys`. Teams can edit inline, move drafts from `draft` to `approved`, and export a single compiled Markdown bundle.
+- **Launch Copilot (`F6`)** is a Rovo agent wired to four Forge actions (`get-launch-status`, `list-missing-readiness`, `create-missing-gtm-tasks`, `save-asset-draft`). It answers readiness questions with real issue keys and saves asset drafts for human review without auto-sending external messages.
+- **Post-launch JSM tracking (`F8`, `F9`)** groups linked Jira Service Management customer requests by organization with draft "fixed" replies for agents to review, and compares 7-day post-release ticket volume against a 14-day pre-release baseline to flag spikes (`>= 1.5x`).
+- **Demo data controls (`F10`)** let you seed and reset sample releases (`v2.4.0` at T-5d, `v2.5.0` at T-12d) and five engineering issues labeled `lc-demo` idempotently.
 
----
+## Test it in 5 steps
 
-## Judge Quick-Start (5 Steps)
+1. **Install the app**
+   Open the Production Sharing link on a Jira Cloud site where you have site admin access and accept the requested Jira and JSM scopes.
+2. **Seed demo data**
+   Go to **Apps → Launch Control**, open the **Settings** tab, and click **Seed Demo Data**. This creates `v2.4.0` (T-5d), `v2.5.0` (T-12d), and five sample issues (`lc-demo`), then populates the Readiness Board.
+3. **Check readiness and create GTM tasks**
+   Return to **Readiness Board** to view the KPI summary and department matrix. Click **Open** on `v2.4.0`, inspect **Impact Items** (toggle an override if you like), and click **Create GTM Tasks**. Re-clicking skips existing tasks. Open any created task or source engineering issue in Jira to see the **Launch Control** issue panel.
+4. **Approve and export launch assets**
+   Scroll to **Launch Assets** in `v2.4.0`. Each draft cites its engineering source issue keys. Click **Approve** on a draft, then click **Export Markdown** to copy the full launch pack.
+5. **Test Launch Copilot and post-launch JSM checks**
+   Open **Ask Rovo**, switch the agent to **Launch Copilot**, and try:
+   - `"What launches are coming up and who is affected?"`
+   - `"Is sales ready for the next release?"`
+   - `"List missing readiness items and create GTM tasks"`
+   - `"Draft a customer launch email and save it"`
 
-1. **Install via Sharing Link**
-   - Open the Production Sharing link on a Jira Cloud site where you are a site admin and accept the requested Jira/JSM scopes.
-2. **Seed Demo Data (30 seconds)**
-   - Open **Apps → Launch Control** in Jira.
-   - Go to the **Settings** tab and click **Seed Demo Data**.
-   - This idempotently creates two upcoming releases (`v2.4.0` at T-5d and `v2.5.0` at T-12d) plus 5 realistic engineering issues (`lc-demo`), and populates the Readiness Board.
-3. **Inspect Readiness & Create GTM Tasks**
-   - Return to **Readiness Board** to see the multi-launch matrix color-coded by T-minus days and department readiness.
-   - Click **Open** on `v2.4.0` to open **Launch Detail**.
-   - Review customer-facing impacts, toggle a manual override if desired, and click **Create GTM Tasks** (idempotent—re-running skips already-created tasks).
-   - Open any created GTM task or source engineering issue in Jira to see the **Launch Control** issue panel.
-4. **Generate, Approve & Export Launch Assets**
-   - In **Launch Detail → Launch Assets**, click **Generate Assets** to create role-based drafts citing exact engineering issue keys.
-   - Edit a draft, click **Approve**, and click **Export Markdown** to copy the full launch pack.
-5. **Try Launch Copilot (Rovo) & JSM Post-Launch**
-   - Open **Rovo Chat**, select **Launch Copilot**, and try the conversation starters:
-     - *"What launches are coming up and who is affected?"*
-     - *"Is sales ready for the next release?"*
-     - *"List missing readiness items and create GTM tasks"*
-     - *"Draft a customer launch email and save it"*
-   - Back in **Launch Detail**, test **Scan Affected Customers** (`F8`) and **Refresh Pulse** (`F9`).
+   Back in **Launch Detail**, click **Scan Affected Customers** (`F8`) and **Refresh Pulse** (`F9`).
 
-To clean up all demo issues, versions, and KVS records at any time, go to **Settings → Reset Demo Data**.
+To remove all sample versions, issues, and KVS data afterward, open **Settings** and click **Reset Demo Data**.
 
----
+## Graceful degradation
 
-## Graceful Degradation
-
-- **No JSM on the Jira site**: `Affected Customers (JSM)` and `Post-Launch Pulse (7d vs 14d)` catch 403/404/network responses and display a clean informational banner without breaking any core Jira workflow (`F1`–`F5`).
-- **No Rovo on the site**: All core readiness, GTM task orchestration, asset generation, and Markdown export features run natively in the Jira Global Page and Issue Panel.
-- **No Confluence required**: Launch assets export cleanly as Markdown rather than requiring a second Confluence installation.
-- **Loop prevention**: Version triggers ignore `selfGenerated: true` events and filter strictly to `watchedProjects` configured in Settings.
-
----
+- Sites without Jira Service Management show a single-line `JSM unavailable` notice for `F8` and `F9` while keeping all core Jira workflows (`F1`–`F5`) working.
+- Sites without Rovo still have full access to the Readiness Board, GTM task orchestration, asset review, and Markdown export inside Jira.
+- Confluence is not required; assets export directly as Markdown instead of forcing a second product install.
+- Version triggers ignore `selfGenerated: true` events and filter strictly to `watchedProjects` in Settings.
 
 ## Architecture
 
-- **Platform**: Atlassian Forge (`nodejs22.x`, UI Kit via `@forge/react` + `@forge/bridge`, `@forge/kvs` storage).
-- **Modules (`manifest.yml`)**:
-  - `jira:globalPage` (`src/ui/global-page.jsx`): Readiness Board, Launch Detail, Settings + Demo Data controls.
-  - `jira:issuePanel` (`src/ui/issue-panel.jsx`): Contextual launch summary on both GTM tasks and engineering issues.
-  - `trigger` (`src/triggers/version.js`): Listens to `avi:jira:created:version`, `avi:jira:updated:version`, and `avi:jira:released:version`.
-  - `scheduledTrigger` (`daily-radar-scan`): Daily release radar and post-launch JSM pulse refresh.
-  - `rovo:agent` (`Launch Copilot`) + 4 `action` modules (`get-launch-status`, `list-missing-readiness`, `create-missing-gtm-tasks`, `save-asset-draft`).
-- **Scopes**: `read:jira-work`, `write:jira-work`, `manage:jira-project`, `read:jira-user`, `storage:app`, `read:servicedesk-request`.
+Launch Control runs on Atlassian Forge (`nodejs22.x`, UI Kit via `@forge/react` and `@forge/bridge`, storage via `@forge/kvs`).
 
----
+- `jira:globalPage` (`src/ui/global-page.jsx`): Readiness Board, Launch Detail, and Settings.
+- `jira:issuePanel` (`src/ui/issue-panel.jsx`): Launch context on both GTM tasks and engineering issues.
+- `trigger` (`src/triggers/version.js`): Listens to `avi:jira:created:version`, `avi:jira:updated:version`, and `avi:jira:released:version`.
+- `scheduledTrigger` (`daily-radar-scan`): Daily release radar and post-launch JSM pulse scan.
+- `rovo:agent` (`Launch Copilot`) and 4 `action` modules (`get-launch-status`, `list-missing-readiness`, `create-missing-gtm-tasks`, `save-asset-draft`).
+- Scopes: `read:jira-work`, `write:jira-work`, `manage:jira-project`, `read:jira-user`, `storage:app`, `read:servicedesk-request`.
 
-## Local Development
+## Local development
 
 ```bash
 npm install
@@ -86,4 +72,4 @@ forge deploy -e development
 forge install -e development --site <your-site>.atlassian.net --product jira
 ```
 
-- **Tests**: `npm test` runs the full Node test suite (`node --test`, 98 tests covering storage, radar, impact rules, readiness scoring, idempotent GTM tasks, assets, Rovo actions, JSM customers & pulse, demo data, and manifest checks).
+`npm test` runs the Node test suite (`node --test`, 99 tests covering storage, radar, impact rules, readiness scoring, GTM tasks, assets, Rovo actions, JSM customers and pulse, demo data, and manifest checks).
