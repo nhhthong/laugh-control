@@ -8,7 +8,7 @@ Built for **Atlassian Codegeist 2026** (*Apps for Business Teams* + *Best Agents
 
 ## Why Launch Control
 
-Engineering ships on Jira versions, while business teams—**Support, Sales, Marketing, Docs, and Legal**—still learn about customer-facing changes late. According to Appcues' State of Product Launches, **56%** of teams cite cross-functional misalignment as their top launch blocker and **59%** say sales/support enablement is not ready at release time.
+Engineering ships on Jira versions, while business teams—**Support, Sales, Marketing, Docs, and Legal**—still learn about customer-facing changes late. According to Appcues & Navattic's State of Product Launches, **56%** of customer-facing teams learn about releases right before or after launch, and **59%** say sales/CS enablement is where they fall furthest behind.
 
 **Launch Control** turns Jira Fix Versions into a live business-team readiness board:
 - **Release Radar (`F1`)**: Watches Jira projects via version lifecycle triggers (`created`, `updated`, `released`), a daily scheduled scan, and an on-demand **Check now** button.
@@ -32,8 +32,8 @@ Engineering ships on Jira versions, while business teams—**Support, Sales, Mar
    - This idempotently creates two upcoming releases (`v2.4.0` at T-5d and `v2.5.0` at T-12d) plus 5 realistic engineering issues (`lc-demo`), and populates the Readiness Board.
 3. **Inspect Readiness & Create GTM Tasks**
    - Return to **Readiness Board** to see the multi-launch matrix color-coded by T-minus days and department readiness.
-   - Click **View** on `v2.4.0` to open **Launch Detail**.
-   - Review customer-facing impacts, toggle a manual override if desired, and click **Create Missing GTM Tasks** (idempotent—re-running skips already-created tasks).
+   - Click **Open** on `v2.4.0` to open **Launch Detail**.
+   - Review customer-facing impacts, toggle a manual override if desired, and click **Create GTM Tasks** (idempotent—re-running skips already-created tasks).
    - Open any created GTM task or source engineering issue in Jira to see the **Launch Control** issue panel.
 4. **Generate, Approve & Export Launch Assets**
    - In **Launch Detail → Launch Assets**, click **Generate Assets** to create role-based drafts citing exact engineering issue keys.
@@ -41,7 +41,7 @@ Engineering ships on Jira versions, while business teams—**Support, Sales, Mar
 5. **Try Launch Copilot (Rovo) & JSM Post-Launch**
    - Open **Rovo Chat**, select **Launch Copilot**, and try the conversation starters:
      - *"What launches are coming up and who is affected?"*
-     - *"Is sales ready for v2.4.0?"*
+     - *"Is sales ready for the next release?"*
      - *"List missing readiness items and create GTM tasks"*
      - *"Draft a customer launch email and save it"*
    - Back in **Launch Detail**, test **Scan Affected Customers** (`F8`) and **Refresh Pulse** (`F9`).

@@ -1,6 +1,6 @@
 # Launch Control — Demo Video Script (< 5 Minutes)
 
-**Target length**: ~4 minutes 15 seconds (strictly under the 5-minute Codegeist limit).
+**Target length**: ~4 minutes 20 seconds (strictly under the 5-minute Codegeist limit).
 **Pre-recording prep**:
 1. Open Jira on your demo site (`one-atlas-hlkp` or your clean second test site).
 2. Open **Apps → Launch Control → Settings** and click **Seed Demo Data** so `v2.4.0` (T-5d) and `v2.5.0` (T-12d) are freshly seeded.
@@ -12,7 +12,7 @@
 ## Scene 1 — The Problem (0:00 – 0:30)
 - **Visual**: Start on the Launch Control **Readiness Board** (showing `v2.4.0` at T-5d with red/yellow department badges).
 - **Voiceover**:
-  > "Engineering ships on Jira Fix Versions, but business teams—Support, Sales, Marketing, Docs, and Legal—still find out about customer-facing changes too late. Research shows 56% of teams struggle with cross-functional launch misalignment, and 59% say customer-facing teams aren't ready on launch day. Meet **Launch Control**: a Forge app and Rovo agent that turns Jira releases into a live Go-To-Market readiness workspace."
+  > "Engineering ships on Jira Fix Versions, but business teams—Support, Sales, Marketing, Docs, and Legal—still find out about customer-facing changes too late. Research shows 56% of customer-facing teams learn about releases right before or after launch, and 59% say sales and CS enablement is where they fall furthest behind. Meet **Launch Control**: a Forge app and Rovo agent that turns Jira releases into a live Go-To-Market readiness workspace."
 
 ---
 
@@ -27,12 +27,12 @@
 
 ## Scene 3 — Launch Detail, Impact Classification & GTM Tasks (1:10 – 2:05)
 - **Actions**:
-  1. Click **View** on `v2.4.0` to open **Launch Detail**.
-  2. Scroll to **Impact Classification**: show how issues are tagged `Customer-facing` vs. `Internal` with impacted departments. Toggle one override button to show manual control.
-  3. Scroll to **Readiness & GTM Tasks**: click **Create Missing GTM Tasks**. Show the created Jira issue keys linked to each department.
-  4. Click **Sync Task Status** (optional: open one created GTM issue in a new tab for 5 seconds to show the **Launch Control** `jira:issuePanel`).
+  1. Click **Open** on `v2.4.0` to open **Launch Detail**.
+  2. Scroll to **Impact Items**: show how issues are tagged `Customer-facing` vs. `Internal` with impacted departments. Toggle one override button to show manual control.
+  3. Scroll to **Readiness Breakdown**: click **Create GTM Tasks**. Show the created Jira issue keys linked to each department.
+  4. Click **Sync GTM Statuses** (optional: open one created GTM issue in a new tab for 5 seconds to show the **Launch Control** `jira:issuePanel`).
 - **Voiceover**:
-  > "Opening version 2.4.0 shows which engineering issues are customer-facing and which departments are affected. Teams can override any classification manually—and overrides are preserved on re-scan. With one click on **Create Missing GTM Tasks**, Launch Control idempotently creates linked business tasks in Jira and syncs their status back to the readiness score. Opening any task or engineering issue also shows live launch context right in the Jira Issue Panel."
+  > "Opening version 2.4.0 shows which engineering issues are customer-facing and which departments are affected. Teams can override any classification manually—and overrides are preserved on re-scan. With one click on **Create GTM Tasks**, Launch Control idempotently creates linked business tasks in Jira and syncs their status back to the readiness score. Opening any task or engineering issue also shows live launch context right in the Jira Issue Panel."
 
 ---
 

@@ -7,12 +7,12 @@ Ready-to-paste copy for the Devpost submission form.
 ---
 
 ## Tagline (max 100 chars)
-Turn Jira releases into a live readiness board, GTM task engine, and Rovo Copilot for business teams.
+Turn Jira releases into a live readiness board, GTM task engine, and Rovo Copilot for business teams
 
 ---
 
 ## Inspiration
-Engineering teams plan releases around Jira Fix Versions, but business teams—Support, Sales, Marketing, Docs, and Legal—still find out about customer-facing changes too late. Appcues' *State of Product Launches* reports that **56%** of teams cite cross-functional misalignment as their biggest launch challenge and **59%** say customer-facing teams are unprepared on launch day.
+Engineering teams plan releases around Jira Fix Versions, but business teams—Support, Sales, Marketing, Docs, and Legal—still find out about customer-facing changes too late. Appcues & Navattic's *State of Product Launches* reports that **56%** of customer-facing teams learn about releases right before or after launch, and **59%** say sales and customer success enablement is where they fall furthest behind.
 
 Existing Jira release apps focus on engineering release notes or CI/CD gates. None give non-technical business teams a single readiness view showing *what is shipping, which departments are impacted, what GTM tasks are still open, what customer-facing copy is approved, and whether support tickets spiked after launch*. We built **Launch Control** to close that gap directly inside Jira.
 
