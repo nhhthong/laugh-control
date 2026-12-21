@@ -155,11 +155,20 @@ export async function listLaunches(kvsImpl = kvs) {
 
 const SCOPED_ENTITY_PREFIXES = ['impact', 'readiness', 'asset'];
 
+/**
+ * Sanitize a string into a valid Forge KVS key (allowed: a-zA-Z0-9:._-).
+ * Forge KVS rejects characters like `&`, `/`, `?`, etc.
+ */
+export function sanitizeKvsKey(key) {
+  return String(key).replace(/[^a-zA-Z0-9:._-]/g, '_');
+}
+
 async function deleteKvsEntry(kvsImpl, key) {
+  const safeKey = sanitizeKvsKey(key);
   if (typeof kvsImpl.delete === 'function') {
-    await kvsImpl.delete(key);
+    await kvsImpl.delete(safeKey);
   } else {
-    await kvsImpl.set(key, null);
+    await kvsImpl.set(safeKey, null);
   }
 }
 
@@ -184,7 +193,7 @@ export async function deleteLaunch(launchId, kvsImpl = kvs) {
   await deleteKvsEntry(kvsImpl, launchKey(normalizedId));
 
   for (const prefix of SCOPED_ENTITY_PREFIXES) {
-    const idxKey = `${prefix}:index:${normalizedId}`;
+    const idxKey = sanitizeKvsKey(`${prefix}:index:${normalizedId}`);
     const itemIds = await readIndex(idxKey, kvsImpl);
     for (const itemId of itemIds) {
       await deleteKvsEntry(kvsImpl, `${prefix}:${normalizedId}:${itemId}`);
@@ -205,11 +214,11 @@ function createScopedLaunchRepository({
   normalizeRecord,
 }) {
   function itemKey(launchId, itemId) {
-    return `${keyPrefix}:${launchId}:${itemId}`;
+    return sanitizeKvsKey(`${keyPrefix}:${launchId}:${itemId}`);
   }
 
   function indexKey(launchId) {
-    return `${keyPrefix}:index:${launchId}`;
+    return sanitizeKvsKey(`${keyPrefix}:index:${launchId}`);
   }
 
   async function upsert(input, kvsImpl = kvs) {
