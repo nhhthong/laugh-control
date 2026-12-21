@@ -22,13 +22,6 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import { getAssetRoleTitle } from '../assets/roles.js';
 
-export const SPIKE_RESOLVERS = {
-  runGtmSpike: 'runGtmSpike',
-  getVersionSpikeLog: 'getVersionSpikeLog',
-  runConfluenceSpike: 'runConfluenceSpike',
-  runJsmSpike: 'runJsmSpike',
-};
-
 export const SETTINGS_RESOLVERS = {
   getSettings: 'getSettings',
   saveSettings: 'saveSettings',
@@ -115,10 +108,6 @@ function formatDemoResultSummary(demoResult) {
 
 function App() {
   const [selectedTab, setSelectedTab] = useState(0);
-
-  const [jsmIssueKey, setJsmIssueKey] = useState('GTM-1');
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState(null);
 
   const [watchedProjectsInput, setWatchedProjectsInput] = useState('');
   const [gtmProjectKey, setGtmProjectKey] = useState('GTM');
@@ -618,18 +607,6 @@ function App() {
     }
   }
 
-  async function runSpike(name, payload) {
-    setBusy(true);
-    try {
-      const data = await invoke(name, payload);
-      setResult({ resolver: name, data });
-    } catch (err) {
-      setResult({ resolver: name, error: err?.message || String(err) });
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const boardHead = {
     cells: [
       { key: 'launch', content: 'Launch' },
@@ -716,7 +693,6 @@ function App() {
           <Tab>Readiness Board</Tab>
           <Tab>Launch Detail</Tab>
           <Tab>Settings</Tab>
-          <Tab>E0 Spike</Tab>
         </TabList>
 
         <TabPanel>
@@ -1365,53 +1341,6 @@ function App() {
               <CodeBlock
                 language="json"
                 text={JSON.stringify(demoResult.data, null, 2)}
-              />
-            )}
-          </Stack>
-        </TabPanel>
-
-        <TabPanel>
-          <Stack space="space.150">
-            <Heading as="h2">E0 Spike Runner</Heading>
-            <ButtonGroup>
-              <Button
-                appearance="primary"
-                isDisabled={busy}
-                onClick={() => runSpike(SPIKE_RESOLVERS.runGtmSpike, {})}
-              >
-                Run GTM Spike
-              </Button>
-              <Button
-                isDisabled={busy}
-                onClick={() => runSpike(SPIKE_RESOLVERS.getVersionSpikeLog, {})}
-              >
-                Get Version Trigger Log
-              </Button>
-              <Button
-                isDisabled={busy}
-                onClick={() => runSpike(SPIKE_RESOLVERS.runConfluenceSpike, {})}
-              >
-                Run Confluence 401 Spike
-              </Button>
-              <Button
-                isDisabled={busy}
-                onClick={() =>
-                  runSpike(SPIKE_RESOLVERS.runJsmSpike, { issueKey: jsmIssueKey })
-                }
-              >
-                Run JSM Spike
-              </Button>
-            </ButtonGroup>
-            <Textfield
-              name="jsmIssueKey"
-              value={jsmIssueKey}
-              onChange={(e) => setJsmIssueKey(e.target.value)}
-              placeholder="Issue key for JSM spike (e.g. GTM-1)"
-            />
-            {result && (
-              <CodeBlock
-                language="json"
-                text={JSON.stringify(result, null, 2)}
               />
             )}
           </Stack>
