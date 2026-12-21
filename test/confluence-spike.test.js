@@ -10,17 +10,19 @@ import { checkConfluenceAccess } from '../src/spike/confluence-spike.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
-test('manifest.yml declares optional Confluence compatibility and read scope', () => {
+test('manifest.yml locks production scopes without Confluence compatibility or scope (D-4, R0.4)', () => {
   const raw = fs.readFileSync(path.join(rootDir, 'manifest.yml'), 'utf8');
   const manifest = yaml.load(raw);
 
   assert.equal(manifest.app?.compatibility?.jira?.required, true);
-  assert.equal(manifest.app?.compatibility?.confluence?.required, false);
+  assert.equal(manifest.app?.compatibility?.confluence, undefined);
+  assert.equal(manifest.app?.licensing, undefined);
+  assert.ok(manifest.app?.rovo?.tag, 'app.rovo metadata must be present');
 
   const scopes = manifest.permissions?.scopes ?? [];
   assert.ok(
-    scopes.includes('read:confluence-space.summary'),
-    'read:confluence-space.summary scope must be declared'
+    !scopes.includes('read:confluence-space.summary'),
+    'read:confluence-space.summary scope must be removed after D-4'
   );
 });
 

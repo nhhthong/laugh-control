@@ -5,8 +5,6 @@ app:
   compatibility:
     jira:
       required: true
-    confluence:
-      required: false
   rovo:
     tag: lcontrol
     description: Jira release readiness and Go-To-Market launch orchestration.
@@ -212,5 +210,4 @@ permissions:
     - manage:jira-project
     - read:jira-user
     - storage:app
-    - read:confluence-space.summary
     - read:servicedesk-request
