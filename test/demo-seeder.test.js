@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 
 import {
   DEMO_ISSUES,
@@ -434,4 +437,25 @@ test('resolverHandler wires seedDemoData and resetDemoData without forwarding kv
 
   assert.equal(injectedKvsCalled, false);
   assert.equal(injectedJiraCalled, false);
+});
+
+test('global-page.jsx exports DEMO_RESOLVERS and wires Seed/Reset Demo Data controls with board and settings refresh', async () => {
+  const testDir = path.dirname(fileURLToPath(import.meta.url));
+  const globalPagePath = path.resolve(testDir, '../src/ui/global-page.jsx');
+  const source = await readFile(globalPagePath, 'utf8');
+
+  const resolversMatch = source.match(
+    /export const DEMO_RESOLVERS\s*=\s*\{([\s\S]*?)\};/
+  );
+  assert.ok(resolversMatch, 'Expected DEMO_RESOLVERS export in global-page.jsx');
+  assert.match(resolversMatch[1], /seedDemoData:\s*'seedDemoData'/);
+  assert.match(resolversMatch[1], /resetDemoData:\s*'resetDemoData'/);
+
+  assert.match(source, /invoke\(DEMO_RESOLVERS\.seedDemoData\)/);
+  assert.match(source, /invoke\(DEMO_RESOLVERS\.resetDemoData\)/);
+  assert.match(source, /refreshBoard\(\)/);
+  assert.match(source, /refreshSettings\(\)/);
+  assert.match(source, /Seed Demo Data/);
+  assert.match(source, /Reset Demo Data/);
+  assert.match(source, /Demo Data \(F10\)/);
 });
