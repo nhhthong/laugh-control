@@ -52,16 +52,23 @@ const kpiCardStyle = xcss({
   borderWidth: 'border.width',
   borderRadius: 'radius.large',
   padding: 'space.200',
-  width: '220px',
+  minWidth: '170px',
+  flexGrow: '1',
+});
+
+const tabPanelBodyStyle = xcss({
+  paddingBlockStart: 'space.250',
+  width: '100%',
 });
 
 const headerBannerStyle = xcss({
-  backgroundColor: 'elevation.surface.raised',
+  backgroundColor: 'elevation.surface.sunken',
   borderColor: 'color.border',
   borderStyle: 'solid',
   borderWidth: 'border.width',
-  borderRadius: 'radius.large',
-  padding: 'space.200',
+  borderRadius: 'radius.medium',
+  paddingBlock: 'space.150',
+  paddingInline: 'space.200',
 });
 
 function capitalizeLabel(value) {
@@ -865,15 +872,12 @@ function App() {
   ).length;
 
   return (
-    <Stack space="space.250">
+    <Stack space="space.200">
       <Box xcss={headerBannerStyle}>
         <Inline spread="space-between" alignBlock="center">
-          <Stack space="space.050">
-            <Heading as="h1">Launch Control</Heading>
-            <Text color="color.text.subtle">
-              Release readiness and Go-To-Market workspace for cross-functional business teams.
-            </Text>
-          </Stack>
+          <Text color="color.text.subtle">
+            Release readiness and Go-To-Market workspace for cross-functional business teams.
+          </Text>
           <Inline space="space.100" alignBlock="center">
             <Lozenge appearance="inprogress">Rovo Launch Copilot</Lozenge>
             <Lozenge appearance="new">GTM Readiness</Lozenge>
@@ -893,7 +897,8 @@ function App() {
         </TabList>
 
         <TabPanel>
-          <Stack space="space.200">
+          <Box xcss={tabPanelBodyStyle}>
+            <Stack space="space.250">
             {totalLaunches > 0 && (
               <Inline space="space.200" shouldWrap>
                 <Box xcss={kpiCardStyle}>
@@ -1044,10 +1049,12 @@ function App() {
               </Stack>
             </Box>
           </Stack>
+          </Box>
         </TabPanel>
 
         <TabPanel>
-          <Stack space="space.200">
+          <Box xcss={tabPanelBodyStyle}>
+            <Stack space="space.200">
             {!selectedLaunchId ? (
               <Box xcss={cardStyle}>
                 <SectionMessage
@@ -1748,10 +1755,12 @@ function App() {
               </Stack>
             )}
           </Stack>
+          </Box>
         </TabPanel>
 
         <TabPanel>
-          <Stack space="space.200">
+          <Box xcss={tabPanelBodyStyle}>
+            <Stack space="space.200">
             <Box xcss={cardStyle}>
               <Stack space="space.150">
                 <Stack space="space.025">
@@ -1894,6 +1903,7 @@ function App() {
               </Stack>
             </Box>
           </Stack>
+          </Box>
         </TabPanel>
       </Tabs>
     </Stack>
