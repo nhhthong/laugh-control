@@ -16,6 +16,7 @@ export const ASSET_TYPES = [
   'legal-note',
 ];
 export const ASSET_STATUSES = ['draft', 'approved'];
+export const REPLY_STATUSES = ['draft', 'approved'];
 
 const LAUNCHES_INDEX_KEY = 'launches:index';
 
@@ -153,7 +154,7 @@ export async function listLaunches(kvsImpl = kvs) {
   return records.filter(Boolean);
 }
 
-const SCOPED_ENTITY_PREFIXES = ['impact', 'readiness', 'asset'];
+const SCOPED_ENTITY_PREFIXES = ['impact', 'readiness', 'asset', 'affected-request'];
 
 /**
  * Sanitize a string into a valid Forge KVS key (allowed: a-zA-Z0-9:._-).
@@ -360,3 +361,50 @@ const assetRepository = createScopedLaunchRepository({
 
 export const upsertAsset = assetRepository.upsert;
 export const listAssets = assetRepository.listByLaunch;
+
+const affectedRequestRepository = createScopedLaunchRepository({
+  entityName: 'AffectedRequest',
+  keyPrefix: 'affected-request',
+  getItemId(input) {
+    return requireNonEmptyString(input.requestKey, 'requestKey');
+  },
+  normalizeRecord(input, existing, launchId) {
+    let replyDraft = existing?.replyDraft ?? '';
+    if (input.replyDraft !== undefined) {
+      if (typeof input.replyDraft !== 'string') {
+        throw new Error('replyDraft must be a string');
+      }
+      replyDraft = input.replyDraft;
+    }
+
+    return {
+      launchId,
+      requestKey: requireNonEmptyString(input.requestKey, 'requestKey'),
+      organization: normalizeOptionalString(
+        input.organization,
+        'organization',
+        existing?.organization ?? null
+      ),
+      reporter: normalizeOptionalString(
+        input.reporter,
+        'reporter',
+        existing?.reporter ?? null
+      ),
+      sourceIssueKeys: normalizeStringArray(
+        input.sourceIssueKeys,
+        'sourceIssueKeys',
+        existing?.sourceIssueKeys ?? []
+      ),
+      replyDraft,
+      replyStatus: normalizeEnum(
+        input.replyStatus,
+        REPLY_STATUSES,
+        'replyStatus',
+        existing?.replyStatus ?? 'draft'
+      ),
+    };
+  },
+});
+
+export const upsertAffectedRequest = affectedRequestRepository.upsert;
+export const listAffectedRequests = affectedRequestRepository.listByLaunch;
