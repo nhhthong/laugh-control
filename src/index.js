@@ -13,6 +13,7 @@ import {
   listAssets,
   listImpactItems,
   listLaunches,
+  listPulseSnapshots,
 } from './storage/entities.js';
 import { requireNonEmptyString } from './storage/validation.js';
 import { computeTMinusDays, scanWatchedProjects } from './radar/scanner.js';
@@ -32,6 +33,11 @@ import {
   groupRequestsByOrganization,
   scanAffectedCustomers,
 } from './jsm/affected-customers.js';
+import {
+  computePostLaunchPulse,
+  runDailyPulseScan,
+  sortPulseSnapshots,
+} from './jsm/pulse.js';
 import { resetDemoData, seedDemoData } from './demo/seeder.js';
 import { createGtmSpikeTask, getVersionSpikeLog } from './spike/jira-spike.js';
 import { checkConfluenceAccess } from './spike/confluence-spike.js';
@@ -117,6 +123,20 @@ export const resolverHandler = makeResolver({
       requestKey: payload?.requestKey,
       approved: payload?.approved,
     }),
+  getLaunchPulse: async ({ payload }) => {
+    const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
+    const stored = await listPulseSnapshots(launchId);
+    const { snapshots, latest } = sortPulseSnapshots(stored);
+    return {
+      launchId,
+      latest,
+      snapshots,
+    };
+  },
+  refreshLaunchPulse: async ({ payload }) => {
+    const launchId = requireNonEmptyString(payload?.launchId, 'launchId');
+    return computePostLaunchPulse({ launchId });
+  },
   seedDemoData: async ({ payload }) =>
     seedDemoData({
       projectKey: payload?.projectKey,
@@ -142,7 +162,12 @@ export async function versionTrigger(event, context) {
 }
 
 export async function dailyScan() {
-  return scanWatchedProjects();
+  const scanResult = await scanWatchedProjects();
+  const pulseResults = await runDailyPulseScan();
+  return {
+    ...scanResult,
+    pulseResults,
+  };
 }
 
 export async function getLaunchStatus(payload) {

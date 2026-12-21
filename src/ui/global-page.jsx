@@ -72,6 +72,8 @@ export const JSM_RESOLVERS = {
   scanAffectedCustomers: 'scanAffectedCustomers',
   listAffectedCustomers: 'listAffectedCustomers',
   approveCustomerReply: 'approveCustomerReply',
+  getLaunchPulse: 'getLaunchPulse',
+  refreshLaunchPulse: 'refreshLaunchPulse',
 };
 
 const COLOR_TO_LOZENGE = {
@@ -157,6 +159,11 @@ function App() {
   const [customersBusy, setCustomersBusy] = useState(false);
   const [customersError, setCustomersError] = useState(null);
   const [customersUnavailable, setCustomersUnavailable] = useState(null);
+
+  const [pulseData, setPulseData] = useState(null);
+  const [pulseBusy, setPulseBusy] = useState(false);
+  const [pulseError, setPulseError] = useState(null);
+  const [pulseUnavailable, setPulseUnavailable] = useState(null);
 
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoError, setDemoError] = useState(null);
@@ -255,23 +262,27 @@ function App() {
     setReadinessBusy(true);
     setAssetsBusy(true);
     setCustomersBusy(true);
+    setPulseBusy(true);
     setImpactError(null);
     setReadinessError(null);
     setReadinessStatus(null);
     setAssetsError(null);
     setCustomersError(null);
     setCustomersUnavailable(null);
+    setPulseError(null);
+    setPulseUnavailable(null);
     setEditingAssetType(null);
     setAssetDraftContent('');
     setExportedMarkdown(null);
 
     try {
-      const [items, summary, launchAssets, affectedCustomers] =
+      const [items, summary, launchAssets, affectedCustomers, launchPulse] =
         await Promise.all([
           invoke(IMPACT_RESOLVERS.listLaunchImpact, { launchId }),
           invoke(READINESS_RESOLVERS.getLaunchReadiness, { launchId }),
           invoke(ASSET_RESOLVERS.listLaunchAssets, { launchId }),
           invoke(JSM_RESOLVERS.listAffectedCustomers, { launchId }),
+          invoke(JSM_RESOLVERS.getLaunchPulse, { launchId }),
         ]);
       setImpactItems(Array.isArray(items) ? items : []);
       setReadiness(summary ?? null);
@@ -279,17 +290,20 @@ function App() {
       setCustomerGroups(
         Array.isArray(affectedCustomers?.groups) ? affectedCustomers.groups : []
       );
+      setPulseData(launchPulse ?? null);
     } catch (err) {
       const message = err?.message || String(err);
       setImpactError(message);
       setReadinessError(message);
       setAssetsError(message);
       setCustomersError(message);
+      setPulseError(message);
     } finally {
       setImpactBusy(false);
       setReadinessBusy(false);
       setAssetsBusy(false);
       setCustomersBusy(false);
+      setPulseBusy(false);
     }
   }
 
@@ -505,6 +519,30 @@ function App() {
       setCustomersError(err?.message || String(err));
     } finally {
       setCustomersBusy(false);
+    }
+  }
+
+  async function handleRefreshPulse(launchId) {
+    if (!launchId) {
+      return;
+    }
+    setPulseBusy(true);
+    setPulseError(null);
+    setPulseUnavailable(null);
+    try {
+      const res = await invoke(JSM_RESOLVERS.refreshLaunchPulse, { launchId });
+      if (res?.status === 'unavailable') {
+        setPulseUnavailable(
+          res.message || 'Jira Service Management is unavailable on this site.'
+        );
+        setPulseData(null);
+      } else {
+        setPulseData(res ?? null);
+      }
+    } catch (err) {
+      setPulseError(err?.message || String(err));
+    } finally {
+      setPulseBusy(false);
     }
   }
 
@@ -1135,6 +1173,75 @@ function App() {
                     ))}
                   </Stack>
                 )}
+
+                <Heading as="h3">Post-Launch Pulse (7d vs 14d)</Heading>
+                <ButtonGroup>
+                  <Button
+                    appearance="primary"
+                    isDisabled={pulseBusy}
+                    onClick={() => handleRefreshPulse(selectedLaunchId)}
+                  >
+                    Refresh Pulse
+                  </Button>
+                </ButtonGroup>
+
+                {pulseError && (
+                  <SectionMessage appearance="error" title="Pulse error">
+                    <Text>{pulseError}</Text>
+                  </SectionMessage>
+                )}
+
+                {pulseUnavailable && (
+                  <SectionMessage
+                    appearance="warning"
+                    title="JSM unavailable"
+                  >
+                    <Text>{pulseUnavailable}</Text>
+                  </SectionMessage>
+                )}
+
+                {pulseBusy ? (
+                  <Inline space="space.100" alignBlock="center">
+                    <Spinner label="Loading post-launch pulse..." />
+                    <Text>Loading post-launch pulse...</Text>
+                  </Inline>
+                ) : !pulseUnavailable && !pulseData?.latest ? (
+                  <SectionMessage
+                    appearance="information"
+                    title="No pulse snapshot recorded"
+                  >
+                    <Text>
+                      Click Refresh Pulse to compare 7-day post-release JSM ticket volume against the 14-day pre-release baseline.
+                    </Text>
+                  </SectionMessage>
+                ) : pulseData?.latest ? (
+                  <Stack space="space.100">
+                    {pulseData.latest.alert && (
+                      <SectionMessage
+                        appearance="warning"
+                        title="Post-launch ticket spike detected"
+                      >
+                        <Text>
+                          {`Post-release JSM tickets (${pulseData.latest.postReleaseCount} over 7d, ${pulseData.latest.postDailyAvg}/day) exceeded the 14-day baseline (${pulseData.latest.baselineDailyAvg}/day, ratio ${pulseData.latest.ratio}x).`}
+                        </Text>
+                      </SectionMessage>
+                    )}
+                    <Inline space="space.100" alignBlock="center">
+                      <Lozenge
+                        appearance={
+                          pulseData.latest.alert ? 'removed' : 'success'
+                        }
+                      >
+                        {pulseData.latest.alert ? 'Spike Alert' : 'Normal'}
+                      </Lozenge>
+                      <Text>{`7d Tickets: ${pulseData.latest.postReleaseCount}`}</Text>
+                      <Text>{`14d Baseline Avg: ${pulseData.latest.baselineDailyAvg}/day`}</Text>
+                      <Text>{`7d Post Avg: ${pulseData.latest.postDailyAvg}/day`}</Text>
+                      <Text>{`Ratio: ${pulseData.latest.ratio}x`}</Text>
+                      <Text>{`Snapshot: ${pulseData.latest.date}`}</Text>
+                    </Inline>
+                  </Stack>
+                ) : null}
               </Stack>
             )}
           </Stack>
