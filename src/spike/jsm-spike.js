@@ -1,5 +1,5 @@
 import { asApp, route } from '@forge/api';
-import { readResponseBody } from './http-helpers.js';
+import { getHttpStatus, isOkResponse, readResponseBody } from './http-helpers.js';
 
 /**
  * Look up Jira Service Management (JSM) customer requests linked to a Jira issue
@@ -184,12 +184,4 @@ function extractReporter(data) {
     reporter.emailAddress ??
     null
   );
-}
-
-function getHttpStatus(response) {
-  return typeof response?.status === 'number' ? response.status : null;
-}
-
-function isOkResponse(response, httpStatus) {
-  return httpStatus === 200 || response?.ok === true;
 }

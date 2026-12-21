@@ -6,7 +6,7 @@ import {
   upsertPulseSnapshot,
 } from '../storage/entities.js';
 import { requireNonEmptyString } from '../storage/validation.js';
-import { readResponseBody } from '../spike/http-helpers.js';
+import { getHttpStatus, isOkResponse, readResponseBody } from '../spike/http-helpers.js';
 
 export const POST_WINDOW_DAYS = 7;
 export const BASELINE_WINDOW_DAYS = 14;
@@ -19,12 +19,14 @@ function round2(value) {
   return Math.round(value * 100) / 100;
 }
 
-function getHttpStatus(response) {
-  return typeof response?.status === 'number' ? response.status : null;
-}
-
-function isOkResponse(response, httpStatus) {
-  return httpStatus === 200 || response?.ok === true;
+function unavailableResult(launchId, message) {
+  return {
+    status: 'unavailable',
+    launchId,
+    latest: null,
+    snapshots: [],
+    message: message || 'Jira Service Management is unavailable.',
+  };
 }
 
 function toUtcMidnight(dateInput) {
@@ -129,9 +131,8 @@ export function evaluatePulseSpike({
 
   const alert =
     postReleaseCount >= MIN_ALERT_TICKETS &&
-    (rawBaselineDailyAvg === 0
-      ? postReleaseCount >= MIN_ALERT_TICKETS
-      : rawPostDailyAvg >= rawBaselineDailyAvg * SPIKE_RATIO_THRESHOLD);
+    (rawBaselineDailyAvg === 0 ||
+      rawPostDailyAvg >= rawBaselineDailyAvg * SPIKE_RATIO_THRESHOLD);
 
   return {
     postReleaseCount,
@@ -264,20 +265,14 @@ export async function computePostLaunchPulse({
 
   const client = requestJira ?? ((path, init) => asApp().requestJira(path, init));
 
+  let baselineCount = 0;
+  let postReleaseCount = 0;
+
   try {
     const deskLookup = await fetchServiceDeskProjectKeys(client);
     if (!deskLookup.ok) {
-      return {
-        status: 'unavailable',
-        launchId: normalizedLaunchId,
-        latest: null,
-        snapshots: [],
-        message: deskLookup.message,
-      };
+      return unavailableResult(normalizedLaunchId, deskLookup.message);
     }
-
-    let baselineCount = 0;
-    let postReleaseCount = 0;
 
     if (deskLookup.projectKeys.length > 0) {
       const quotedProjects = deskLookup.projectKeys
@@ -290,7 +285,7 @@ export async function computePostLaunchPulse({
       const postEndStr = formatUtcDate(addUtcDays(anchorDate, POST_WINDOW_DAYS));
 
       const baselineJql = `project in (${quotedProjects}) AND created >= "${baselineStartStr}" AND created < "${anchorStr}"`;
-      const postJql = `project in (${quotedProjects}) AND created >= "${anchorStr}" AND created <= "${postEndStr}"`;
+      const postJql = `project in (${quotedProjects}) AND created >= "${anchorStr}" AND created < "${postEndStr}"`;
 
       const [baselineRes, postRes] = await Promise.all([
         countJqlIssues(client, baselineJql),
@@ -298,62 +293,44 @@ export async function computePostLaunchPulse({
       ]);
 
       if (!baselineRes.ok) {
-        return {
-          status: 'unavailable',
-          launchId: normalizedLaunchId,
-          latest: null,
-          snapshots: [],
-          message: baselineRes.message,
-        };
+        return unavailableResult(normalizedLaunchId, baselineRes.message);
       }
       if (!postRes.ok) {
-        return {
-          status: 'unavailable',
-          launchId: normalizedLaunchId,
-          latest: null,
-          snapshots: [],
-          message: postRes.message,
-        };
+        return unavailableResult(normalizedLaunchId, postRes.message);
       }
 
       baselineCount = baselineRes.count;
       postReleaseCount = postRes.count;
     }
-
-    const metrics = evaluatePulseSpike({
-      postReleaseCount,
-      baselineCount,
-      postDays: POST_WINDOW_DAYS,
-      baselineDays: BASELINE_WINDOW_DAYS,
-    });
-
-    const latest = await upsertPulseSnapshot(
-      {
-        launchId: normalizedLaunchId,
-        date: snapshotDate,
-        ...metrics,
-      },
-      kvsImpl
-    );
-
-    const stored = await listPulseSnapshots(normalizedLaunchId, kvsImpl);
-    const { snapshots } = sortPulseSnapshots(stored);
-
-    return {
-      status: 'ok',
-      launchId: normalizedLaunchId,
-      latest,
-      snapshots,
-    };
   } catch (err) {
-    return {
-      status: 'unavailable',
-      launchId: normalizedLaunchId,
-      latest: null,
-      snapshots: [],
-      message: err?.message || 'Jira Service Management is unavailable.',
-    };
+    return unavailableResult(normalizedLaunchId, err?.message);
   }
+
+  const metrics = evaluatePulseSpike({
+    postReleaseCount,
+    baselineCount,
+    postDays: POST_WINDOW_DAYS,
+    baselineDays: BASELINE_WINDOW_DAYS,
+  });
+
+  const latest = await upsertPulseSnapshot(
+    {
+      launchId: normalizedLaunchId,
+      date: snapshotDate,
+      ...metrics,
+    },
+    kvsImpl
+  );
+
+  const stored = await listPulseSnapshots(normalizedLaunchId, kvsImpl);
+  const { snapshots } = sortPulseSnapshots(stored);
+
+  return {
+    status: 'ok',
+    launchId: normalizedLaunchId,
+    latest,
+    snapshots,
+  };
 }
 
 /**
