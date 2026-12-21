@@ -63,6 +63,11 @@ export const ASSET_RESOLVERS = {
   exportLaunchAssets: 'exportLaunchAssets',
 };
 
+export const DEMO_RESOLVERS = {
+  seedDemoData: 'seedDemoData',
+  resetDemoData: 'resetDemoData',
+};
+
 const COLOR_TO_LOZENGE = {
   green: 'success',
   yellow: 'moved',
@@ -81,6 +86,23 @@ function formatTMinus(tMinusDays) {
     return `T-${tMinusDays}d`;
   }
   return `T+${Math.abs(tMinusDays)}d`;
+}
+
+function formatDemoResultSummary(demoResult) {
+  if (!demoResult) {
+    return '';
+  }
+  if (demoResult.action === 'seed') {
+    const projectKey = demoResult.data?.projectKey ?? '';
+    const launchCount = demoResult.data?.launchIds?.length ?? 0;
+    const createdCount = demoResult.data?.createdIssues?.length ?? 0;
+    const skippedCount = demoResult.data?.skippedIssues?.length ?? 0;
+    return `Seeded project ${projectKey} (${launchCount} launches, ${createdCount} created issues, ${skippedCount} existing).`;
+  }
+  const deletedIssues = demoResult.data?.deletedIssues?.length ?? 0;
+  const deletedVersions = demoResult.data?.deletedVersions?.length ?? 0;
+  const removedLaunches = demoResult.data?.removedLaunches?.length ?? 0;
+  return `Removed ${deletedIssues} demo issues, ${deletedVersions} versions, and ${removedLaunches} launches.`;
 }
 
 function App() {
@@ -125,6 +147,10 @@ function App() {
   const [assetDraftContent, setAssetDraftContent] = useState('');
   const [exportedMarkdown, setExportedMarkdown] = useState(null);
 
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoError, setDemoError] = useState(null);
+  const [demoResult, setDemoResult] = useState(null);
+
   async function refreshBoard(isActive = () => true) {
     setBoardLoading(true);
     setBoardError(null);
@@ -147,41 +173,42 @@ function App() {
     }
   }
 
-  useEffect(() => {
-    let active = true;
-    async function loadSettings() {
-      setSettingsBusy(true);
-      setSettingsError(null);
-      try {
-        const settings = await invoke(SETTINGS_RESOLVERS.getSettings);
-        if (!active || !settings) {
-          return;
-        }
-        setWatchedProjectsInput(
-          Array.isArray(settings.watchedProjects)
-            ? settings.watchedProjects.join(', ')
-            : ''
-        );
-        setGtmProjectKey(settings.gtmProjectKey ?? 'GTM');
-        setDepartmentsInput(
-          Array.isArray(settings.departments)
-            ? settings.departments.join(', ')
-            : 'support, sales, marketing, docs, legal'
-        );
-        setLookaheadDays(String(settings.lookaheadDays ?? 14));
-        setRedDays(String(settings.thresholds?.redDays ?? 3));
-        setYellowDays(String(settings.thresholds?.yellowDays ?? 7));
-      } catch (err) {
-        if (active) {
-          setSettingsError(err?.message || String(err));
-        }
-      } finally {
-        if (active) {
-          setSettingsBusy(false);
-        }
+  async function refreshSettings(isActive = () => true) {
+    setSettingsBusy(true);
+    setSettingsError(null);
+    try {
+      const settings = await invoke(SETTINGS_RESOLVERS.getSettings);
+      if (!isActive() || !settings) {
+        return;
+      }
+      setWatchedProjectsInput(
+        Array.isArray(settings.watchedProjects)
+          ? settings.watchedProjects.join(', ')
+          : ''
+      );
+      setGtmProjectKey(settings.gtmProjectKey ?? 'GTM');
+      setDepartmentsInput(
+        Array.isArray(settings.departments)
+          ? settings.departments.join(', ')
+          : 'support, sales, marketing, docs, legal'
+      );
+      setLookaheadDays(String(settings.lookaheadDays ?? 14));
+      setRedDays(String(settings.thresholds?.redDays ?? 3));
+      setYellowDays(String(settings.thresholds?.yellowDays ?? 7));
+    } catch (err) {
+      if (isActive()) {
+        setSettingsError(err?.message || String(err));
+      }
+    } finally {
+      if (isActive()) {
+        setSettingsBusy(false);
       }
     }
-    loadSettings();
+  }
+
+  useEffect(() => {
+    let active = true;
+    refreshSettings(() => active);
     return () => {
       active = false;
     };
@@ -445,6 +472,43 @@ function App() {
     }
   }
 
+  async function handleSeedDemo() {
+    setDemoBusy(true);
+    setDemoError(null);
+    setDemoResult(null);
+    try {
+      const data = await invoke(DEMO_RESOLVERS.seedDemoData);
+      setDemoResult({ action: 'seed', data });
+      await Promise.all([refreshBoard(), refreshSettings()]);
+    } catch (err) {
+      setDemoError(err?.message || String(err));
+    } finally {
+      setDemoBusy(false);
+    }
+  }
+
+  async function handleResetDemo() {
+    setDemoBusy(true);
+    setDemoError(null);
+    setDemoResult(null);
+    try {
+      const data = await invoke(DEMO_RESOLVERS.resetDemoData);
+      setDemoResult({ action: 'reset', data });
+      if (
+        selectedLaunchId &&
+        Array.isArray(data?.removedLaunches) &&
+        data.removedLaunches.includes(selectedLaunchId)
+      ) {
+        setSelectedLaunchId(null);
+      }
+      await Promise.all([refreshBoard(), refreshSettings()]);
+    } catch (err) {
+      setDemoError(err?.message || String(err));
+    } finally {
+      setDemoBusy(false);
+    }
+  }
+
   async function runSpike(name, payload) {
     setBusy(true);
     try {
@@ -558,7 +622,7 @@ function App() {
               </Button>
               <Button
                 isDisabled={boardLoading || radarBusy}
-                onClick={refreshBoard}
+                onClick={() => refreshBoard()}
               >
                 Refresh
               </Button>
@@ -573,20 +637,51 @@ function App() {
               </SectionMessage>
             )}
 
+            {demoError && (
+              <SectionMessage appearance="error" title="Demo data error">
+                <Text>{demoError}</Text>
+              </SectionMessage>
+            )}
+
+            {demoResult && (
+              <SectionMessage
+                appearance="success"
+                title={
+                  demoResult.action === 'seed'
+                    ? 'Demo data seeded'
+                    : 'Demo data reset'
+                }
+              >
+                <Text>{formatDemoResultSummary(demoResult)}</Text>
+              </SectionMessage>
+            )}
+
             {boardLoading ? (
               <Inline space="space.100" alignBlock="center">
                 <Spinner label="Loading readiness board..." />
                 <Text>Loading readiness board...</Text>
               </Inline>
             ) : board.launches.length === 0 ? (
-              <SectionMessage
-                appearance="information"
-                title="No launches tracked yet"
-              >
-                <Text>
-                  Save watched projects in Settings and click Check now to discover upcoming releases.
-                </Text>
-              </SectionMessage>
+              <Stack space="space.150">
+                <SectionMessage
+                  appearance="information"
+                  title="No launches tracked yet"
+                >
+                  <Text>
+                    Save watched projects in Settings and click Check now to discover upcoming releases, or seed sample demo data below.
+                  </Text>
+                </SectionMessage>
+                <Inline space="space.100" alignBlock="center">
+                  <Button
+                    appearance="primary"
+                    isDisabled={demoBusy || radarBusy || boardLoading}
+                    onClick={handleSeedDemo}
+                  >
+                    Seed Demo Data
+                  </Button>
+                  {demoBusy && <Spinner label="Seeding demo data..." />}
+                </Inline>
+              </Stack>
             ) : (
               <DynamicTable head={boardHead} rows={boardRows} />
             )}
@@ -956,6 +1051,53 @@ function App() {
               </Button>
               {settingsBusy && <Spinner label="Saving settings..." />}
             </Inline>
+
+            <Heading as="h3">Demo Data (F10)</Heading>
+            <Text>
+              Seed sample Jira versions, issues, readiness checklists, and launch assets for a one-click demo, or reset all demo data cleanly.
+            </Text>
+            {demoError && (
+              <SectionMessage appearance="error" title="Demo data error">
+                <Text>{demoError}</Text>
+              </SectionMessage>
+            )}
+            {demoResult && (
+              <SectionMessage
+                appearance="success"
+                title={
+                  demoResult.action === 'seed'
+                    ? 'Demo data seeded'
+                    : 'Demo data reset'
+                }
+              >
+                <Text>{formatDemoResultSummary(demoResult)}</Text>
+              </SectionMessage>
+            )}
+            <Inline space="space.100" alignBlock="center">
+              <ButtonGroup>
+                <Button
+                  appearance="primary"
+                  isDisabled={demoBusy || settingsBusy}
+                  onClick={handleSeedDemo}
+                >
+                  Seed Demo Data
+                </Button>
+                <Button
+                  appearance="danger"
+                  isDisabled={demoBusy || settingsBusy}
+                  onClick={handleResetDemo}
+                >
+                  Reset Demo Data
+                </Button>
+              </ButtonGroup>
+              {demoBusy && <Spinner label="Running demo data action..." />}
+            </Inline>
+            {demoResult && (
+              <CodeBlock
+                language="json"
+                text={JSON.stringify(demoResult.data, null, 2)}
+              />
+            )}
           </Stack>
         </TabPanel>
 
