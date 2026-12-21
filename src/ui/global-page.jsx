@@ -622,7 +622,7 @@ function App() {
               </Button>
               <Button
                 isDisabled={boardLoading || radarBusy}
-                onClick={refreshBoard}
+                onClick={() => refreshBoard()}
               >
                 Refresh
               </Button>
