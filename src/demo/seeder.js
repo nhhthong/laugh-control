@@ -1,6 +1,7 @@
 import { asApp, route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { getSettings, saveSettings } from '../storage/settings.js';
+import { deleteLaunch } from '../storage/entities.js';
 import { isNonEmptyString } from '../storage/validation.js';
 import { scanWatchedProjects } from '../radar/scanner.js';
 import { scanLaunchImpact } from '../radar/impact.js';
@@ -61,9 +62,6 @@ export const DEMO_ISSUES = [
     labels: [DEMO_LABEL, 'pricing'],
   },
 ];
-
-const LAUNCHES_INDEX_KEY = 'launches:index';
-const SCOPED_ENTITY_PREFIXES = ['impact', 'readiness', 'asset'];
 
 function escapeJqlValue(value) {
   return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
@@ -381,23 +379,12 @@ export async function seedDemoData({
     existingBySummary.set(trimmedSummary, issueKey);
   }
 
-  await scanWatchedProjects({
-    requestJira: client,
-    kvsImpl,
-    now: scanTime,
-  });
-
   const versionIds = DEMO_VERSIONS.map((v) => versionByName.get(v.name)?.id).filter(
     Boolean
   );
   const launchIds = versionIds.map((versionId) => `${target.key}:${versionId}`);
 
-  for (const launchId of launchIds) {
-    await scanLaunchImpact({ launchId, requestJira: client, kvsImpl });
-    await syncReadinessChecklist(launchId, kvsImpl);
-    await generateLaunchAssets({ launchId, requestJira: client, kvsImpl });
-  }
-
+  // Persist demo metadata before scanning so resetDemoData can clean up even if a later step fails.
   await kvsImpl.set(DEMO_META_KEY, {
     projectKey: target.key,
     gtmProjectKey: target.gtmProjectKey,
@@ -405,6 +392,18 @@ export async function seedDemoData({
     launchIds,
     seededAt: scanTime.toISOString(),
   });
+
+  await scanWatchedProjects({
+    requestJira: client,
+    kvsImpl,
+    now: scanTime,
+  });
+
+  for (const launchId of launchIds) {
+    await scanLaunchImpact({ launchId, requestJira: client, kvsImpl });
+    await syncReadinessChecklist(launchId, kvsImpl);
+    await generateLaunchAssets({ launchId, requestJira: client, kvsImpl });
+  }
 
   return {
     ok: true,
@@ -498,36 +497,10 @@ export async function resetDemoData({
   const demoLaunchIds = Array.isArray(meta?.launchIds) ? meta.launchIds : [];
   const removedLaunches = [];
 
-  if (demoLaunchIds.length > 0) {
-    const demoLaunchSet = new Set(demoLaunchIds);
-    const storedIndex = await kvsImpl.get(LAUNCHES_INDEX_KEY);
-    const currentIndex = Array.isArray(storedIndex) ? storedIndex : [];
-    const remainingIndex = currentIndex.filter((id) => !demoLaunchSet.has(id));
-    if (remainingIndex.length !== currentIndex.length) {
-      await kvsImpl.set(LAUNCHES_INDEX_KEY, remainingIndex);
-    }
-
-    for (const launchId of demoLaunchIds) {
-      const hadLaunch =
-        currentIndex.includes(launchId) ||
-        Boolean(await kvsImpl.get(`launch:${launchId}`));
-
-      await deleteKvsKey(kvsImpl, `launch:${launchId}`);
-
-      for (const prefix of SCOPED_ENTITY_PREFIXES) {
-        const idxKey = `${prefix}:index:${launchId}`;
-        const itemIds = await kvsImpl.get(idxKey);
-        if (Array.isArray(itemIds)) {
-          for (const itemId of itemIds) {
-            await deleteKvsKey(kvsImpl, `${prefix}:${launchId}:${itemId}`);
-          }
-        }
-        await deleteKvsKey(kvsImpl, idxKey);
-      }
-
-      if (hadLaunch) {
-        removedLaunches.push(launchId);
-      }
+  for (const launchId of demoLaunchIds) {
+    const removed = await deleteLaunch(launchId, kvsImpl);
+    if (removed) {
+      removedLaunches.push(launchId);
     }
   }
 

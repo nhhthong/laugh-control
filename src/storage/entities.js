@@ -153,6 +153,48 @@ export async function listLaunches(kvsImpl = kvs) {
   return records.filter(Boolean);
 }
 
+const SCOPED_ENTITY_PREFIXES = ['impact', 'readiness', 'asset'];
+
+async function deleteKvsEntry(kvsImpl, key) {
+  if (typeof kvsImpl.delete === 'function') {
+    await kvsImpl.delete(key);
+  } else {
+    await kvsImpl.set(key, null);
+  }
+}
+
+/**
+ * Delete a Launch and all of its scoped ImpactItem, ReadinessItem, and Asset records.
+ *
+ * @param {string} launchId
+ * @param {{ get: (key: string) => Promise<any>, set: (key: string, value: any) => Promise<void>, delete?: (key: string) => Promise<void> }} [kvsImpl]
+ * @returns {Promise<boolean>} true if the launch existed
+ */
+export async function deleteLaunch(launchId, kvsImpl = kvs) {
+  const normalizedId = requireNonEmptyString(launchId, 'launchId');
+  const index = await readIndex(LAUNCHES_INDEX_KEY, kvsImpl);
+  const hadLaunch =
+    index.includes(normalizedId) || Boolean(await kvsImpl.get(launchKey(normalizedId)));
+
+  const remaining = index.filter((id) => id !== normalizedId);
+  if (remaining.length !== index.length) {
+    await kvsImpl.set(LAUNCHES_INDEX_KEY, remaining);
+  }
+
+  await deleteKvsEntry(kvsImpl, launchKey(normalizedId));
+
+  for (const prefix of SCOPED_ENTITY_PREFIXES) {
+    const idxKey = `${prefix}:index:${normalizedId}`;
+    const itemIds = await readIndex(idxKey, kvsImpl);
+    for (const itemId of itemIds) {
+      await deleteKvsEntry(kvsImpl, `${prefix}:${normalizedId}:${itemId}`);
+    }
+    await deleteKvsEntry(kvsImpl, idxKey);
+  }
+
+  return hadLaunch;
+}
+
 /**
  * Build a scoped per-launch repository with idempotent upsert and listByLaunch.
  */
