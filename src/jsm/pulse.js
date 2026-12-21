@@ -6,7 +6,12 @@ import {
   upsertPulseSnapshot,
 } from '../storage/entities.js';
 import { requireNonEmptyString } from '../storage/validation.js';
-import { getHttpStatus, isOkResponse, readResponseBody } from '../spike/http-helpers.js';
+import {
+  getHttpStatus,
+  isOkResponse,
+  readResponseBody,
+  sanitizeErrorMessage,
+} from '../spike/http-helpers.js';
 
 export const POST_WINDOW_DAYS = 7;
 export const BASELINE_WINDOW_DAYS = 14;
@@ -170,13 +175,13 @@ async function fetchServiceDeskProjectKeys(client) {
 
   if (!isOkResponse(res, httpStatus)) {
     const bodyText = await readResponseBody(res);
+    const fallback =
+      httpStatus === 403 || httpStatus === 404
+        ? `Jira Service Management is unavailable on this site (HTTP ${httpStatus}).`
+        : `JSM service desk lookup failed (HTTP ${httpStatus ?? 'unknown'}).`;
     return {
       ok: false,
-      message:
-        bodyText ||
-        (httpStatus === 403 || httpStatus === 404
-          ? `Jira Service Management is unavailable (HTTP ${httpStatus}).`
-          : `JSM service desk lookup failed (HTTP ${httpStatus ?? 'unknown'}).`),
+      message: sanitizeErrorMessage(bodyText, fallback),
     };
   }
 

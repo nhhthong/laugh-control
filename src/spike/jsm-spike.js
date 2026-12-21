@@ -1,5 +1,10 @@
 import { asApp, route } from '@forge/api';
-import { getHttpStatus, isOkResponse, readResponseBody } from './http-helpers.js';
+import {
+  getHttpStatus,
+  isOkResponse,
+  readResponseBody,
+  sanitizeErrorMessage,
+} from './http-helpers.js';
 
 /**
  * Look up Jira Service Management (JSM) customer requests linked to a Jira issue
@@ -33,7 +38,10 @@ export async function lookupLinkedJsmRequests({ issueKey, requestJira } = {}) {
       return {
         status: 'unavailable',
         requests: [],
-        message: bodyText || `Jira issue lookup failed (HTTP ${issueStatus ?? 'unknown'}).`,
+        message: sanitizeErrorMessage(
+          bodyText,
+          `Jira issue lookup failed (HTTP ${issueStatus ?? 'unknown'}).`
+        ),
       };
     }
 
@@ -84,13 +92,13 @@ async function fetchJsmRequest(client, linkedKey) {
 
     if (!isOkResponse(res, httpStatus)) {
       const bodyText = await readResponseBody(res);
+      const fallback =
+        httpStatus === 403 || httpStatus === 404
+          ? `Jira Service Management is unavailable on this site (HTTP ${httpStatus}).`
+          : `JSM request lookup failed (HTTP ${httpStatus ?? 'unknown'}).`;
       return {
         ok: false,
-        message:
-          bodyText ||
-          (httpStatus === 403 || httpStatus === 404
-            ? `JSM unavailable (HTTP ${httpStatus}).`
-            : `JSM request lookup failed (HTTP ${httpStatus ?? 'unknown'}).`),
+        message: sanitizeErrorMessage(bodyText, fallback),
       };
     }
 

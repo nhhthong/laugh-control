@@ -193,3 +193,31 @@ test('lookupLinkedJsmRequests returns unavailable when requestJira throws', asyn
   assert.deepEqual(result.requests, []);
   assert.match(result.message, /not installed/i);
 });
+
+test('lookupLinkedJsmRequests sanitizes raw HTML error pages from non-JSM sites', async () => {
+  const result = await lookupLinkedJsmRequests({
+    issueKey: 'SCRUM-7',
+    requestJira: async (url) => {
+      const urlStr = url?.value ?? String(url);
+      if (urlStr.startsWith('/rest/api/3/issue/')) {
+        return {
+          status: 200,
+          ok: true,
+          json: async () => ({
+            fields: { issuelinks: [{ outwardIssue: { key: 'SCRUM-12' } }] },
+          }),
+        };
+      }
+      return {
+        status: 404,
+        ok: false,
+        text: async () =>
+          '<!DOCTYPE html><html><head><title>Error</title></head><body>Encountered a null error</body></html>',
+      };
+    },
+  });
+
+  assert.equal(result.status, 'unavailable');
+  assert.doesNotMatch(result.message, /<html|<!DOCTYPE/i);
+  assert.match(result.message, /Jira Service Management is unavailable on this site \(HTTP 404\)/i);
+});

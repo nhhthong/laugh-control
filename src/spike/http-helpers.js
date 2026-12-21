@@ -42,3 +42,23 @@ export function getHttpStatus(response) {
 export function isOkResponse(response, httpStatus) {
   return httpStatus === 200 || response?.ok === true;
 }
+
+/**
+ * Sanitize an HTTP error body for display in UI banners.
+ * Replaces raw HTML error pages (e.g. Jira sites without JSM) with a concise fallback.
+ *
+ * @param {string} bodyText
+ * @param {string} fallback
+ * @returns {string}
+ */
+export function sanitizeErrorMessage(bodyText, fallback) {
+  const trimmed = typeof bodyText === 'string' ? bodyText.trim() : '';
+  if (!trimmed) return fallback;
+  if (/^\s*<!doctype\b|<html[\s>]|<head[\s>]|<body[\s>]/i.test(trimmed)) {
+    return fallback;
+  }
+  if (trimmed.length > 240) {
+    return `${trimmed.slice(0, 237)}...`;
+  }
+  return trimmed;
+}
