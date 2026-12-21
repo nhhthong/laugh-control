@@ -16,3 +16,5 @@ N-10 | 2026-12-18 | note | T-12,forge,gotcha | jira:issuePanel requires `icon` i
 N-11 | 2026-12-18 | note | e5-assets,convention | ASK: Cut e5-assets into 2 vertical slices (#24 Asset generator & approval, #25 Assets UI & Markdown export) -> accepted under empowerment mode
 N-12 | 2026-12-18 | note | e6-rovo-agent,convention | ASK: Cut e6-rovo-agent into 2 vertical slices (#28 4 Rovo actions, #29 Launch Copilot prompt & starters) -> accepted under empowerment mode
 N-13 | 2026-12-18 | note | T-15,forge,gotcha | Forge manifest function keys are capped at 23 characters (forge lint).
+N-14 | 2026-12-21 | note | billing,O-1 | User added payment method for Forge LLM / Developer Space billing; before-2027 billing risk cleared (D-1 remains in effect unless user opts to enable Forge LLM).
+N-15 | 2026-12-21 | note | e8-demo-data,convention | ASK: Cut e8-demo-data into 2 vertical slices (#32 Idempotent demo seeder/reset, #33 Demo UI controls) -> accepted under empowerment mode
